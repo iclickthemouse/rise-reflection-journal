@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rise Manager Journal Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #FFFFFF;
+      color: #0F172A;
+    }
+    .code-output {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      tab-size: 2;
+    }
+    .studio-card {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-animate {
+      animation: modalFadeIn 0.18s ease-out forwards;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-preview-area, #print-preview-area * {
+        visibility: visible;
+      }
+      #print-preview-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #FFFFFF;
+        padding: 0;
+        margin: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="border-b border-slate-200 bg-white sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="brand-badge" class="w-9 h-9 rounded-lg flex items-center justify-center text-white font-semibold text-sm shrink-0" style="background-color: #2563EB;">
+          MJ
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-semibold text-slate-900 truncate">Rise Manager Journal Studio</h1>
+          <p class="text-xs text-slate-500 hidden sm:block truncate">Cross-lesson reflection builder and Capstone PDF publisher for Articulate Rise &amp; Reach 360</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg" aria-label="Workspace Tabs">
+          <button type="button" data-tab="builder" class="tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors bg-white text-slate-900 shadow-sm">
+            1. Questions &amp; Theme
+          </button>
+          <button type="button" data-tab="generator" class="tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors text-slate-600 hover:text-slate-900">
+            2. Code Blocks
+          </button>
+          <button type="button" data-tab="preview" class="tab-btn px-3 py-1.5 text-xs sm:text-sm font-medium rounded-md transition-colors text-slate-600 hover:text-slate-900">
+            3. Live Test
+          </button>
+        </nav>
+        <button type="button" id="btn-open-onboarding" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition-colors" title="Open Walkthrough">
+          <span class="w-4 h-4 rounded-full bg-slate-100 text-slate-600 inline-flex items-center justify-center text-[11px] font-bold">?</span>
+          <span class="hidden md:inline">Walkthrough</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Onboarding Walkthrough Modal -->
+  <div id="onboarding-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[2px] no-print" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+    <div class="modal-animate bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col">
+      <!-- Modal Header -->
+      <div class="px-6 pt-5 pb-4 border-b border-slate-100 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+          <span id="onb-step-pill" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700">Step 1 of 4</span>
+          <span class="text-xs font-medium text-slate-400">Rise Manager Journal Guide</span>
+        </div>
+        <button type="button" id="btn-close-onboarding" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition-colors" aria-label="Close walkthrough">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="px-6 py-6 space-y-5">
+        <div>
+          <h2 id="onb-title" class="text-xl font-bold text-slate-900 mb-1.5"></h2>
+          <p id="onb-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+        </div>
+
+        <div id="onb-visual" class="bg-slate-50 border border-slate-200 rounded-xl p-4"></div>
+
+        <div id="onb-tip" class="flex items-start gap-2.5 text-xs text-slate-600 bg-white border border-slate-200 rounded-lg p-3">
+          <span class="font-semibold text-slate-800 shrink-0">Pro tip:</span>
+          <span id="onb-tip-text"></span>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <div id="onb-dots" class="flex items-center gap-1.5"></div>
+          <label class="inline-flex items-center gap-1.5 ml-3 text-xs text-slate-500 cursor-pointer select-none">
+            <input type="checkbox" id="onb-dont-show" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+            Don't show on startup
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-onb-prev" class="px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 disabled:opacity-40">
+            Back
+          </button>
+          <button type="button" id="btn-onb-next" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white rounded-lg shadow-sm hover:opacity-90" style="background-color: #2563EB;">
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg transition-opacity no-print">
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- TAB 1: BUILDER -->
+    <section id="tab-builder" class="tab-panel space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Left Column: Curriculum & Theme Settings -->
+        <div class="lg:col-span-4 space-y-6">
+
+          <!-- Curriculum Config Card -->
+          <div class="studio-card bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider">Curriculum Settings</h2>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-export-config" class="text-xs font-medium text-slate-600 hover:text-slate-900 underline">Export JSON</button>
+                <label class="text-xs font-medium text-blue-600 hover:text-blue-800 underline cursor-pointer">
+                  Import
+                  <input type="file" id="input-import-config" accept=".json" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label for="cfg-title" class="block text-xs font-medium text-slate-700 mb-1">Journal / Capstone Title</label>
+              <input type="text" id="cfg-title" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label for="cfg-subtitle" class="block text-xs font-medium text-slate-700 mb-1">Capstone Subtitle</label>
+              <input type="text" id="cfg-subtitle" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label for="cfg-prefix" class="block text-xs font-medium text-slate-700 mb-1">Shared Key Prefix (Course / Program ID)</label>
+              <input type="text" id="cfg-prefix" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <p class="text-xs text-slate-500 mt-1">Questions auto-number as <code class="text-slate-700" id="prefix-example">Rise_q1</code>, <code class="text-slate-700">_q2</code>... and sort naturally.</p>
+            </div>
+
+            <div>
+              <label for="cfg-storage-mode" class="block text-xs font-medium text-slate-700 mb-1">Persistence Engine</label>
+              <select id="cfg-storage-mode" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="lms_auto">Universal LMS Auto-Detect (SCORM 2004, SCORM 1.2, xAPI/cmi5 + LocalStorage)</option>
+                <option value="scorm2004">SCORM 2004 (64KB) + LocalStorage Mirror</option>
+                <option value="scorm12">SCORM 1.2 (4KB) + LocalStorage Mirror</option>
+                <option value="xapi">xAPI / cmi5 LRS State + LocalStorage Mirror</option>
+                <option value="local">LocalStorage Only (Same-Domain Multi-Course)</option>
+              </select>
+              <p id="storage-mode-hint" class="text-xs text-slate-500 mt-1"></p>
+            </div>
+          </div>
+
+          <!-- Rise Theme Matcher Card -->
+          <div class="studio-card bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+            <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wider">Rise Theme &amp; Branding</h2>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1.5">Accent Color</label>
+              <div class="flex items-center gap-2.5">
+                <input type="color" id="theme-accent" class="w-10 h-9 p-0.5 border border-slate-300 rounded-md cursor-pointer bg-white" />
+                <input type="text" id="theme-accent-hex" class="flex-1 px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg uppercase" maxlength="7" />
+              </div>
+              <div class="flex items-center gap-1.5 mt-2">
+                <button type="button" data-color="#2563EB" class="color-preset w-6 h-6 rounded-full border border-slate-200" style="background:#2563EB" title="Cobalt Blue"></button>
+                <button type="button" data-color="#0F766E" class="color-preset w-6 h-6 rounded-full border border-slate-200" style="background:#0F766E" title="Deep Teal"></button>
+                <button type="button" data-color="#15803D" class="color-preset w-6 h-6 rounded-full border border-slate-200" style="background:#15803D" title="Forest Green"></button>
+                <button type="button" data-color="#B45309" class="color-preset w-6 h-6 rounded-full border border-slate-200" style="background:#B45309" title="Warm Amber"></button>
+                <button type="button" data-color="#BE123C" class="color-preset w-6 h-6 rounded-full border border-slate-200" style="background:#BE123C" title="Crimson"></button>
+                <button type="button" data-color="#1E293B" class="color-preset w-6 h-6 rounded-full border border-slate-200" style="background:#1E293B" title="Slate Charcoal"></button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="theme-font" class="block text-xs font-medium text-slate-700 mb-1">Font Pairing</label>
+                <select id="theme-font" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                  <option value="system">Clean Sans (System)</option>
+                  <option value="lato">Lato (Rise Default)</option>
+                  <option value="merriweather">Merriweather Serif</option>
+                  <option value="opensans">Open Sans</option>
+                </select>
+              </div>
+              <div>
+                <label for="theme-radius" class="block text-xs font-medium text-slate-700 mb-1">Corner Style</label>
+                <select id="theme-radius" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                  <option value="8px">Rounded (8px)</option>
+                  <option value="2px">Sharp (2px)</option>
+                  <option value="14px">Soft (14px)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Capstone Header Logo (Optional)</label>
+              <div class="flex items-center gap-2">
+                <label class="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer">
+                  Upload Logo Image
+                  <input type="file" id="theme-logo-upload" accept="image/png,image/jpeg,image/svg+xml" class="hidden" />
+                </label>
+                <button type="button" id="btn-clear-logo" class="text-xs text-rose-600 hover:text-rose-800 hidden">Remove</button>
+              </div>
+              <div id="logo-preview-wrap" class="mt-2 hidden">
+                <img id="logo-preview-img" alt="Brand logo preview" class="h-8 w-auto object-contain border border-slate-200 rounded p-1 bg-white" />
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Column: Modules & Reflection Prompts -->
+        <div class="lg:col-span-8 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-semibold text-slate-900">Modules &amp; Reflection Questions</h2>
+              <p class="text-sm text-slate-500">Build your journal questions across lessons. Each question gets a sequential key for chronological sorting.</p>
+            </div>
+            <button type="button" id="btn-add-module" class="px-4 py-2 text-sm font-medium text-white rounded-lg shadow-sm transition-opacity hover:opacity-90" style="background-color: #2563EB;">
+              + Add Module
+            </button>
+          </div>
+
+          <div id="modules-list" class="space-y-4"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 2: CODE BLOCK GENERATOR -->
+    <section id="tab-generator" class="tab-panel hidden space-y-6">
+      <div class="studio-card bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+          <div>
+            <h2 class="text-lg font-semibold text-slate-900">Generate Articulate Rise Embed Blocks</h2>
+            <p class="text-sm text-slate-500">Self-contained HTML/CSS/JS ready for Rise Multimedia &gt; Embed or secure LMS/web hosting.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-copy-code" class="px-4 py-2 text-sm font-medium text-white rounded-lg shadow-sm transition-opacity hover:opacity-90" style="background-color: #2563EB;">
+              Copy HTML Snippet
+            </button>
+            <button type="button" id="btn-download-html" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">
+              Download .html
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector Row -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="gen-block-type" class="block text-xs font-medium text-slate-700 mb-1">1. Select Block Role</label>
+            <select id="gen-block-type" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+              <option value="module">Part A: Module Question Block (individual Rise lesson)</option>
+              <option value="capstone">Part B: Capstone Collation &amp; PDF Publisher (final lesson)</option>
+            </select>
+          </div>
+
+          <div id="gen-module-picker-wrap">
+            <label for="gen-module-select" class="block text-xs font-medium text-slate-700 mb-1">2. Target Module</label>
+            <select id="gen-module-select" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"></select>
+          </div>
+        </div>
+
+        <!-- Deployment Note -->
+        <div id="gen-note" class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs text-slate-700 leading-relaxed"></div>
+
+        <!-- Code Output -->
+        <div class="relative">
+          <div class="flex items-center justify-between bg-slate-900 text-slate-300 text-xs px-4 py-2 rounded-t-lg">
+            <span id="gen-filename-label" class="font-mono">module-1-reflection.html</span>
+            <span id="gen-size-label" class="text-slate-400"></span>
+          </div>
+          <textarea id="gen-code-output" readonly rows="18" class="code-output w-full p-4 text-xs bg-slate-950 text-slate-100 rounded-b-lg border border-slate-800 focus:outline-none resize-y"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LIVE INTERACTIVE PREVIEW -->
+    <section id="tab-preview" class="tab-panel hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-white border border-slate-200 rounded-xl p-4 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 mr-1">Simulate Lesson:</span>
+          <div id="preview-nav-pills" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-fill-sample" class="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">
+            Fill Sample Answers
+          </button>
+          <button type="button" id="btn-reset-preview" class="px-3 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg">
+            Clear Saved Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Rendered Embed Container -->
+      <div id="preview-stage" class="max-w-3xl mx-auto"></div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STUDIO_STATE_KEY = 'rise_manager_journal_studio_v2';
+
+      const defaultConfig = {
+        title: 'Manager Onboarding: Field Journal',
+        subtitle: 'Personal reflections and leadership commitments across the curriculum',
+        prefix: 'Rise_',
+        storageMode: 'lms_auto',
+        theme: {
+          accent: '#2563EB',
+          font: 'lato',
+          radius: '8px',
+          logoDataUrl: ''
+        },
+        modules: [
+          {
+            id: 'mod_1',
+            title: 'Module 1: Transitioning to Management',
+            prompts: [
+              {
+                key: 'q1',
+                label: 'Mindset Shift',
+                question: 'What is one responsibility from your individual contributor role that you need to let go of this month, and who can own it?',
+                placeholder: 'Write your reflection here...'
+              },
+              {
+                key: 'q2',
+                label: 'Early Listening',
+                question: 'In your first 1:1 listening tour, what surprised you most about what your team needs from you?',
+                placeholder: 'Capture key themes or quotes...'
+              }
+            ]
+          },
+          {
+            id: 'mod_2',
+            title: 'Module 2: Coaching & Feedback',
+            prompts: [
+              {
+                key: 'q3',
+                label: 'Feedback Preparation',
+                question: 'Think of an upcoming feedback conversation. What specific observed behavior and impact will you anchor it on?',
+                placeholder: 'Situation, behavior, impact...'
+              }
+            ]
+          },
+          {
+            id: 'mod_3',
+            title: 'Module 3: 90-Day Commitments',
+            prompts: [
+              {
+                key: 'q4',
+                label: 'Leadership Habit',
+                question: 'Which single management habit will you practice every week for the next 90 days, and how will you measure if it is working?',
+                placeholder: 'My 90-day commitment...'
+              }
+            ]
+          }
+        ]
+      };
+
+      function loadConfig() {
+        try {
+          const raw = localStorage.getItem(STUDIO_STATE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.modules)) return parsed;
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(defaultConfig));
+      }
+
+      let config = loadConfig();
+      let previewTarget = 'mod_1';
+
+      function saveConfig() {
+        try {
+          localStorage.setItem(STUDIO_STATE_KEY, JSON.stringify(config));
+        } catch (e) {}
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        const msgEl = document.getElementById('toast-message');
+        msgEl.textContent = msg;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }, 2600);
+      }
+
+      function uid(prefix) {
+        return prefix + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      function nextQuestionKey() {
+        let maxNum = 0;
+        config.modules.forEach(m => {
+          m.prompts.forEach(p => {
+            const match = String(p.key || '').match(/(\d+)/);
+            if (match) {
+              const n = parseInt(match[1], 10);
+              if (n > maxNum) maxNum = n;
+            }
+          });
+        });
+        return 'q' + (maxNum + 1);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getFontHeadTag(fontKey) {
+        if (fontKey === 'lato') return '<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet" />';
+        if (fontKey === 'merriweather') return '<link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap" rel="stylesheet" />';
+        if (fontKey === 'opensans') return '<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet" />';
+        return '';
+      }
+
+      function getFontCss(fontKey) {
+        if (fontKey === 'lato') return "'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        if (fontKey === 'merriweather') return "'Merriweather', Georgia, serif";
+        if (fontKey === 'opensans') return "'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        return "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+      }
+
+      function syncSettingsInputs() {
+        document.getElementById('cfg-title').value = config.title;
+        document.getElementById('cfg-subtitle').value = config.subtitle;
+        document.getElementById('cfg-prefix').value = config.prefix;
+        document.getElementById('prefix-example').textContent = (config.prefix || 'Rise_') + 'q1';
+        document.getElementById('cfg-storage-mode').value = config.storageMode;
+
+        const hint = document.getElementById('storage-mode-hint');
+        if (config.storageMode === 'lms_auto') {
+          hint.textContent = 'Auto-detects SCORM 2004 (64KB), SCORM 1.2 (4KB), or xAPI/cmi5 LRS State in your LMS, and mirrors to localStorage for cross-course continuity.';
+        } else if (config.storageMode === 'scorm2004') {
+          hint.textContent = 'Uses SCORM 2004 cmi.suspend_data (64,000 chars) when an LMS is detected, mirrored to localStorage.';
+        } else if (config.storageMode === 'scorm12') {
+          hint.textContent = 'Uses SCORM 1.2 cmi.suspend_data (4,096 char limit) when an LMS is detected, mirrored to localStorage.';
+        } else if (config.storageMode === 'xapi') {
+          hint.textContent = 'Saves privately to your LMS xAPI/cmi5 LRS Activities State endpoint, mirrored to localStorage.';
+        } else {
+          hint.textContent = 'Uses browser localStorage only. Ideal for multi-course journeys on the same LMS domain.';
+        }
+
+        document.getElementById('theme-accent').value = config.theme.accent;
+        document.getElementById('theme-accent-hex').value = config.theme.accent;
+        document.getElementById('theme-font').value = config.theme.font;
+        document.getElementById('theme-radius').value = config.theme.radius;
+
+        const logoWrap = document.getElementById('logo-preview-wrap');
+        const logoImg = document.getElementById('logo-preview-img');
+        const clearBtn = document.getElementById('btn-clear-logo');
+        if (config.theme.logoDataUrl) {
+          logoImg.src = config.theme.logoDataUrl;
+          logoWrap.classList.remove('hidden');
+          clearBtn.classList.remove('hidden');
+        } else {
+          logoWrap.classList.add('hidden');
+          clearBtn.classList.add('hidden');
+        }
+
+        document.getElementById('brand-badge').style.backgroundColor = config.theme.accent;
+        document.getElementById('btn-add-module').style.backgroundColor = config.theme.accent;
+        document.getElementById('btn-copy-code').style.backgroundColor = config.theme.accent;
+      }
+
+      function renderModules() {
+        const container = document.getElementById('modules-list');
+        container.innerHTML = '';
+
+        if (config.modules.length === 0) {
+          container.innerHTML = '<div class="border border-dashed border-slate-300 rounded-xl p-8 text-center text-sm text-slate-500">No modules yet. Click "+ Add Module" to start your journal curriculum.</div>';
+          return;
+        }
+
+        config.modules.forEach((mod, mIdx) => {
+          const card = document.createElement('div');
+          card.className = 'bg-white border border-slate-200 rounded-xl p-5 space-y-4';
+
+          const promptsHtml = mod.prompts.map((p, pIdx) => `
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-slate-500 uppercase">Question ${pIdx + 1}</span>
+                  <span class="text-[11px] font-mono px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-700">${escapeHtml((config.prefix || 'Rise_') + p.key)}</span>
+                </div>
+                <button type="button" class="btn-del-prompt text-xs text-rose-600 hover:text-rose-800 px-1.5 py-0.5 rounded" data-mod="${mIdx}" data-prompt="${pIdx}">Remove</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Unique Key Suffix</label>
+                  <input type="text" class="input-prompt-key w-full px-2.5 py-1.5 text-sm font-mono bg-white border border-slate-300 rounded-md" data-mod="${mIdx}" data-prompt="${pIdx}" value="${escapeHtml(p.key)}" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Short Label</label>
+                  <input type="text" class="input-prompt-label w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md" data-mod="${mIdx}" data-prompt="${pIdx}" value="${escapeHtml(p.label)}" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Input Placeholder</label>
+                  <input type="text" class="input-prompt-placeholder w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md" data-mod="${mIdx}" data-prompt="${pIdx}" value="${escapeHtml(p.placeholder)}" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Reflection Question</label>
+                <textarea rows="2" class="input-prompt-question w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md resize-y" data-mod="${mIdx}" data-prompt="${pIdx}">${escapeHtml(p.question)}</textarea>
+              </div>
+            </div>
+          `).join('');
+
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2.5 flex-1 min-w-[200px]">
+                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">M${mIdx + 1}</span>
+                <input type="text" class="input-mod-title flex-1 px-2.5 py-1.5 text-sm font-semibold text-slate-900 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" data-mod="${mIdx}" value="${escapeHtml(mod.title)}" />
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="btn-move-mod px-2 py-1 text-xs border border-slate-200 rounded hover:bg-slate-50 disabled:opacity-40" data-mod="${mIdx}" data-dir="-1" ${mIdx === 0 ? 'disabled' : ''}>Up</button>
+                <button type="button" class="btn-move-mod px-2 py-1 text-xs border border-slate-200 rounded hover:bg-slate-50 disabled:opacity-40" data-mod="${mIdx}" data-dir="1" ${mIdx === config.modules.length - 1 ? 'disabled' : ''}>Down</button>
+                <button type="button" class="btn-del-mod px-2 py-1 text-xs text-rose-600 border border-rose-200 rounded hover:bg-rose-50" data-mod="${mIdx}">Delete</button>
+              </div>
+            </div>
+            <div class="space-y-3">${promptsHtml}</div>
+            <div>
+              <button type="button" class="btn-add-prompt text-xs font-medium text-blue-600 hover:text-blue-800" data-mod="${mIdx}">+ Add Reflection Question to Module ${mIdx + 1}</button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      // Shared Storage Adapter JS (LocalStorage + SCORM 2004 / SCORM 1.2 + xAPI / cmi5 LRS State)
+      function buildStorageAdapterJs() {
+        const prefix = JSON.stringify(config.prefix || 'Rise_');
+        const mode = JSON.stringify(config.storageMode || 'lms_auto');
+        return `
+    var KEY_PREFIX = ${prefix};
+    var STORAGE_MODE = ${mode};
+
+    function findScormApi() {
+      if (STORAGE_MODE === 'local' || STORAGE_MODE === 'xapi') return null;
+      var win = window;
+      var tries = 0;
+      while (win && tries < 10) {
+        try {
+          if (STORAGE_MODE === 'scorm2004' && win.API_1484_11) return { ver: '2004', api: win.API_1484_11 };
+          if (STORAGE_MODE === 'scorm12' && win.API) return { ver: '1.2', api: win.API };
+          if (win.API_1484_11) return { ver: '2004', api: win.API_1484_11 };
+          if (win.API) return { ver: '1.2', api: win.API };
+          if (win.parent === win) break;
+          win = win.parent;
+        } catch (e) {
+          break;
+        }
+        tries++;
+      }
+      return null;
+    }
+
+    function getXapiLaunchContext() {
+      if (STORAGE_MODE === 'local' || STORAGE_MODE === 'scorm2004' || STORAGE_MODE === 'scorm12') return null;
+      var win = window;
+      var tries = 0;
+      while (win && tries < 6) {
+        try {
+          var qs = new URLSearchParams(win.location.search || '');
+          var endpoint = qs.get('endpoint');
+          var auth = qs.get('auth');
+          var actor = qs.get('actor');
+          var activityId = qs.get('activity_id') || qs.get('activityId');
+          if (endpoint && auth && actor && activityId) {
+            return {
+              endpoint: endpoint.replace(/\/+$/, ''),
+              auth: auth,
+              actor: actor,
+              activityId: activityId,
+              registration: qs.get('registration') || ''
+            };
+          }
+          if (win.parent === win) break;
+          win = win.parent;
+        } catch (e) {
+          break;
+        }
+        tries++;
+      }
+      return null;
+    }
+
+    var _xapiCache = null;
+    function syncFromXapiState(callback) {
+      var ctx = getXapiLaunchContext();
+      if (!ctx) return;
+      var url = ctx.endpoint + '/activities/state?activityId=' + encodeURIComponent(ctx.activityId) +
+        '&agent=' + encodeURIComponent(ctx.actor) + '&stateId=' + encodeURIComponent(KEY_PREFIX + 'journal');
+      if (ctx.registration) url += '&registration=' + encodeURIComponent(ctx.registration);
+      try {
+        fetch(url, {
+          method: 'GET',
+          headers: { 'Authorization': ctx.auth, 'X-Experience-API-Version': '1.0.3' }
+        }).then(function(r) { return r.ok ? r.json() : null; }).then(function(remote) {
+          if (remote && typeof remote === 'object') {
+            _xapiCache = remote;
+            Object.keys(remote).forEach(function(k) {
+              if (k.indexOf(KEY_PREFIX) === 0) {
+                try {
+                  var localRaw = localStorage.getItem(k);
+                  var localObj = localRaw ? JSON.parse(localRaw) : null;
+                  if (!localObj || !localObj.answer) localStorage.setItem(k, JSON.stringify(remote[k]));
+                } catch (e) {}
+              }
+            });
+            if (callback) callback();
+          }
+        }).catch(function() {});
+      } catch (e) {}
+    }
+
+    function writeXapiState(fullMap) {
+      var ctx = getXapiLaunchContext();
+      if (!ctx) return;
+      var url = ctx.endpoint + '/activities/state?activityId=' + encodeURIComponent(ctx.activityId) +
+        '&agent=' + encodeURIComponent(ctx.actor) + '&stateId=' + encodeURIComponent(KEY_PREFIX + 'journal');
+      if (ctx.registration) url += '&registration=' + encodeURIComponent(ctx.registration);
+      try {
+        fetch(url, {
+          method: 'PUT',
+          headers: {
+            'Authorization': ctx.auth,
+            'Content-Type': 'application/json',
+            'X-Experience-API-Version': '1.0.3'
+          },
+          body: JSON.stringify(fullMap)
+        }).catch(function() {});
+      } catch (e) {}
+    }
+
+    function readScormStore() {
+      var scorm = findScormApi();
+      if (!scorm) return {};
+      try {
+        var raw = scorm.ver === '2004'
+          ? scorm.api.GetValue('cmi.suspend_data')
+          : scorm.api.LMSGetValue('cmi.suspend_data');
+        if (raw && raw.indexOf('{') === 0) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.riseJournal) return parsed.riseJournal;
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function writeScormEntry(fullKey, payloadObj) {
+      var scorm = findScormApi();
+      if (!scorm) return;
+      try {
+        var existing = {};
+        var raw = scorm.ver === '2004'
+          ? scorm.api.GetValue('cmi.suspend_data')
+          : scorm.api.LMSGetValue('cmi.suspend_data');
+        if (raw && raw.indexOf('{') === 0) existing = JSON.parse(raw);
+        if (!existing.riseJournal) existing.riseJournal = {};
+        existing.riseJournal[fullKey] = payloadObj;
+        var serialized = JSON.stringify(existing);
+        if (scorm.ver === '2004') {
+          scorm.api.SetValue('cmi.suspend_data', serialized);
+          scorm.api.Commit('');
+        } else {
+          scorm.api.LMSSetValue('cmi.suspend_data', serialized);
+          scorm.api.LMSCommit('');
+        }
+      } catch (e) {}
+    }
+
+    function getPromptRecord(fullKey) {
+      var rec = null;
+      try {
+        var localRaw = localStorage.getItem(fullKey);
+        if (localRaw) rec = JSON.parse(localRaw);
+      } catch (e) {}
+      if (!rec || !rec.answer) {
+        var scormMap = readScormStore();
+        if (scormMap[fullKey]) rec = scormMap[fullKey];
+      }
+      if ((!rec || !rec.answer) && _xapiCache && _xapiCache[fullKey]) {
+        rec = _xapiCache[fullKey];
+      }
+      return rec || { question: '', answer: '', module: '', updatedAt: '' };
+    }
+
+    function savePromptRecord(fullKey, record) {
+      try {
+        localStorage.setItem(fullKey, JSON.stringify(record));
+      } catch (e) {}
+      writeScormEntry(fullKey, record);
+      var allMap = collectAllJournalKeys();
+      allMap[fullKey] = record;
+      writeXapiState(allMap);
+    }
+
+    function collectAllJournalKeys() {
+      var map = {};
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf(KEY_PREFIX) === 0 && k !== KEY_PREFIX + 'learner_meta') {
+            var parsed = JSON.parse(localStorage.getItem(k));
+            if (parsed) map[k] = parsed;
+          }
+        }
+      } catch (e) {}
+      var scormMap = readScormStore();
+      Object.keys(scormMap).forEach(function(k) {
+        if (k.indexOf(KEY_PREFIX) === 0 && k !== KEY_PREFIX + 'learner_meta') {
+          if (!map[k] || !map[k].answer) map[k] = scormMap[k];
+        }
+      });
+      if (_xapiCache) {
+        Object.keys(_xapiCache).forEach(function(k) {
+          if (k.indexOf(KEY_PREFIX) === 0 && k !== KEY_PREFIX + 'learner_meta') {
+            if (!map[k] || !map[k].answer) map[k] = _xapiCache[k];
+          }
+        });
+      }
+      return map;
+    }
+
+    syncFromXapiState();`;
+      }
+
+      // Generate Part A: Module Reflection Block
+      function generateModuleCode(mod) {
+        const font = getFontCss(config.theme.font);
+        const fontLink = getFontHeadTag(config.theme.font);
+        const accent = config.theme.accent;
+        const radius = config.theme.radius;
+        const modJson = JSON.stringify(mod);
+
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${escapeHtml(mod.title)} | Reflection</title>
+${fontLink}
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 12px;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-family: ${font};
+    line-height: 1.55;
+  }
+  .rj-wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: ${radius};
+    padding: 24px;
+  }
+  .rj-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid #E2E8F0;
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+  }
+  .rj-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #0F172A;
+  }
+  .rj-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .rj-badge.saved {
+    background: #DCFCE7;
+    color: #166534;
+  }
+  .rj-item { margin-bottom: 20px; }
+  .rj-item:last-child { margin-bottom: 0; }
+  .rj-label {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: ${accent};
+    margin-bottom: 4px;
+  }
+  .rj-question {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1E293B;
+    margin: 0 0 10px 0;
+  }
+  .rj-textarea {
+    width: 100%;
+    min-height: 110px;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #0F172A;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: ${radius};
+    resize: vertical;
+  }
+  .rj-textarea:focus {
+    outline: none;
+    border-color: ${accent};
+    box-shadow: 0 0 0 3px ${accent}22;
+  }
+  .rj-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #64748B;
+  }
+</style>
+</head>
+<body>
+  <div class="rj-wrap">
+    <div class="rj-header">
+      <h2 class="rj-title">${escapeHtml(mod.title)}</h2>
+      <span id="rj-status" class="rj-badge">Auto-saves to journal</span>
+    </div>
+    <div id="rj-prompts"></div>
+  </div>
+
+  <script>
+  (function() {
+    var MODULE = ${modJson};
+${buildStorageAdapterJs()}
+
+    var container = document.getElementById('rj-prompts');
+    var statusEl = document.getElementById('rj-status');
+
+    MODULE.prompts.forEach(function(prompt) {
+      var fullKey = KEY_PREFIX + prompt.key;
+      var existing = getPromptRecord(fullKey);
+
+      var item = document.createElement('div');
+      item.className = 'rj-item';
+
+      var label = document.createElement('span');
+      label.className = 'rj-label';
+      label.textContent = prompt.label || 'Reflection';
+
+      var q = document.createElement('p');
+      q.className = 'rj-question';
+      q.textContent = prompt.question;
+
+      var ta = document.createElement('textarea');
+      ta.className = 'rj-textarea';
+      ta.placeholder = prompt.placeholder || 'Write your reflection...';
+      ta.value = existing.answer || '';
+
+      var meta = document.createElement('div');
+      meta.className = 'rj-meta';
+      var countEl = document.createElement('span');
+      var timeEl = document.createElement('span');
+
+      function updateMeta(val, ts) {
+        var words = val.trim() ? val.trim().split(/\\s+/).length : 0;
+        countEl.textContent = words + (words === 1 ? ' word' : ' words');
+        timeEl.textContent = ts ? ('Saved ' + new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) : '';
+      }
+      updateMeta(ta.value, existing.updatedAt);
+
+      var timer;
+      ta.addEventListener('input', function() {
+        var val = ta.value;
+        var now = new Date().toISOString();
+        updateMeta(val, now);
+        statusEl.textContent = 'Saving...';
+        statusEl.classList.remove('saved');
+        clearTimeout(timer);
+        timer = setTimeout(function() {
+          savePromptRecord(fullKey, {
+            module: MODULE.title,
+            label: prompt.label,
+            question: prompt.question,
+            answer: val,
+            updatedAt: now
+          });
+          statusEl.textContent = '\u2713 Saved to browser';
+          statusEl.classList.add('saved');
+        }, 200);
+      });
+
+      meta.appendChild(countEl);
+      meta.appendChild(timeEl);
+      item.appendChild(label);
+      item.appendChild(q);
+      item.appendChild(ta);
+      item.appendChild(meta);
+      container.appendChild(item);
+    });
+  })();
+  <\/script>
+</body>
+</html>`;
+      }
+
+      // Generate Part B: Capstone Collation & Standalone Window PDF Publisher
+      function generateCapstoneCode() {
+        const font = getFontCss(config.theme.font);
+        const fontLink = getFontHeadTag(config.theme.font);
+        const accent = config.theme.accent;
+        const radius = config.theme.radius;
+        const logoDataUrl = config.theme.logoDataUrl || '';
+        const cfgPayload = JSON.stringify({
+          title: config.title,
+          subtitle: config.subtitle,
+          modules: config.modules
+        });
+
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${escapeHtml(config.title)} | Capstone Journal</title>
+${fontLink}
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 12px;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-family: ${font};
+    line-height: 1.55;
+  }
+  .cap-wrap {
+    max-width: 820px;
+    margin: 0 auto;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: ${radius};
+    padding: 28px;
+  }
+  .cap-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    border-bottom: 2px solid ${accent};
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+  }
+  .cap-logo {
+    max-height: 40px;
+    width: auto;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .cap-title {
+    margin: 0 0 4px 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #0F172A;
+  }
+  .cap-subtitle {
+    margin: 0;
+    font-size: 14px;
+    color: #475569;
+  }
+  .cap-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cap-btn {
+    padding: 10px 16px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: ${radius};
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .cap-btn-primary {
+    background: ${accent};
+    color: #FFFFFF;
+  }
+  .cap-btn-secondary {
+    background: #FFFFFF;
+    color: #334155;
+    border-color: #CBD5E1;
+  }
+  .cap-learner-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    justify-content: space-between;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: ${radius};
+    padding: 12px 16px;
+    margin-bottom: 22px;
+  }
+  .cap-name-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 220px;
+  }
+  .cap-name-wrap label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .cap-name-input {
+    flex: 1;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 14px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    background: #FFFFFF;
+  }
+  .cap-progress {
+    font-size: 13px;
+    font-weight: 600;
+    color: ${accent};
+  }
+  .cap-mod {
+    margin-bottom: 24px;
+  }
+  .cap-mod-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 12px 0;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #E2E8F0;
+  }
+  .cap-entry {
+    margin-bottom: 14px;
+    padding: 14px 16px;
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid ${accent};
+    border-radius: ${radius};
+    background: #FFFFFF;
+  }
+  .cap-entry-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: ${accent};
+    margin-bottom: 4px;
+  }
+  .cap-entry-q {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1E293B;
+    margin: 0 0 8px 0;
+  }
+  .cap-entry-edit {
+    width: 100%;
+    min-height: 76px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #0F172A;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    resize: vertical;
+  }
+  .cap-notice {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    background: #FEF3C7;
+    color: #92400E;
+    border-radius: 6px;
+  }
+</style>
+</head>
+<body>
+  <div class="cap-wrap">
+    <div class="cap-top">
+      <div>
+        ${logoDataUrl ? '<img src="' + logoDataUrl + '" alt="Logo" class="cap-logo" />' : ''}
+        <h1 class="cap-title">${escapeHtml(config.title)}</h1>
+        <p class="cap-subtitle">${escapeHtml(config.subtitle)}</p>
+      </div>
+      <div class="cap-actions">
+        <button type="button" id="btn-publish-pdf" class="cap-btn cap-btn-primary">Publish Manager Journal (PDF)</button>
+        <button type="button" id="btn-export-json" class="cap-btn cap-btn-secondary">Backup (.json)</button>
+      </div>
+    </div>
+
+    <div id="cap-popup-notice" class="cap-notice">
+      Pop-up window was blocked by your browser. Please allow pop-ups for this site, or printing directly from this frame.
+    </div>
+
+    <div class="cap-learner-bar">
+      <div class="cap-name-wrap">
+        <label for="cap-learner-name">Prepared by:</label>
+        <input type="text" id="cap-learner-name" class="cap-name-input" placeholder="Your name and role" />
+      </div>
+      <div id="cap-progress" class="cap-progress"></div>
+    </div>
+
+    <div id="cap-body"></div>
+  </div>
+
+  <script>
+  (function() {
+    var CURRICULUM = ${cfgPayload};
+    var LOGO_URL = ${JSON.stringify(logoDataUrl)};
+    var ACCENT = ${JSON.stringify(accent)};
+    var FONT_CSS = ${JSON.stringify(font)};
+${buildStorageAdapterJs()}
+
+    var nameInput = document.getElementById('cap-learner-name');
+    var bodyEl = document.getElementById('cap-body');
+    var progressEl = document.getElementById('cap-progress');
+    var metaKey = KEY_PREFIX + 'learner_meta';
+
+    try {
+      var mRaw = localStorage.getItem(metaKey);
+      if (mRaw) nameInput.value = JSON.parse(mRaw).learnerName || '';
+    } catch (e) {}
+
+    nameInput.addEventListener('input', function() {
+      try {
+        localStorage.setItem(metaKey, JSON.stringify({ learnerName: nameInput.value }));
+      } catch (e) {}
+    });
+
+    function buildOrderedEntries() {
+      var stored = collectAllJournalKeys();
+      var seenKeys = {};
+      var sections = [];
+
+      CURRICULUM.modules.forEach(function(mod) {
+        var items = [];
+        mod.prompts.forEach(function(p) {
+          var fullKey = KEY_PREFIX + p.key;
+          seenKeys[fullKey] = true;
+          var rec = stored[fullKey] || {};
+          items.push({
+            fullKey: fullKey,
+            label: p.label || 'Reflection',
+            question: p.question,
+            placeholder: p.placeholder || 'Add your reflection before publishing...',
+            answer: rec.answer || ''
+          });
+        });
+        sections.push({ title: mod.title, items: items });
+      });
+
+      // Include any extra ad-hoc keys matching prefix sorted naturally
+      var extraKeys = Object.keys(stored).filter(function(k) { return !seenKeys[k]; });
+      extraKeys.sort(function(a, b) {
+        return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+      });
+      if (extraKeys.length > 0) {
+        var extraItems = extraKeys.map(function(k) {
+          var rec = stored[k];
+          return {
+            fullKey: k,
+            label: rec.label || 'Additional Reflection',
+            question: rec.question || k,
+            placeholder: '',
+            answer: rec.answer || ''
+          };
+        });
+        sections.push({ title: 'Additional Reflections', items: extraItems });
+      }
+      return sections;
+    }
+
+    function render() {
+      var sections = buildOrderedEntries();
+      bodyEl.innerHTML = '';
+      var total = 0;
+      var answered = 0;
+
+      sections.forEach(function(sec) {
+        var modEl = document.createElement('div');
+        modEl.className = 'cap-mod';
+
+        var h = document.createElement('h2');
+        h.className = 'cap-mod-title';
+        h.textContent = sec.title;
+        modEl.appendChild(h);
+
+        sec.items.forEach(function(item) {
+          total++;
+          if (item.answer && item.answer.trim()) answered++;
+
+          var card = document.createElement('div');
+          card.className = 'cap-entry';
+
+          var lbl = document.createElement('div');
+          lbl.className = 'cap-entry-label';
+          lbl.textContent = item.label;
+
+          var q = document.createElement('p');
+          q.className = 'cap-entry-q';
+          q.textContent = item.question;
+
+          var ta = document.createElement('textarea');
+          ta.className = 'cap-entry-edit';
+          ta.placeholder = item.placeholder;
+          ta.value = item.answer;
+
+          ta.addEventListener('input', function() {
+            savePromptRecord(item.fullKey, {
+              module: sec.title,
+              label: item.label,
+              question: item.question,
+              answer: ta.value,
+              updatedAt: new Date().toISOString()
+            });
+            updateProgress();
+          });
+
+          card.appendChild(lbl);
+          card.appendChild(q);
+          card.appendChild(ta);
+          modEl.appendChild(card);
+        });
+
+        bodyEl.appendChild(modEl);
+      });
+
+      progressEl.textContent = answered + ' of ' + total + ' reflections completed';
+    }
+
+    function updateProgress() {
+      var sections = buildOrderedEntries();
+      var total = 0;
+      var answered = 0;
+      sections.forEach(function(s) {
+        s.items.forEach(function(i) {
+          total++;
+          if (i.answer && i.answer.trim()) answered++;
+        });
+      });
+      progressEl.textContent = answered + ' of ' + total + ' reflections completed';
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    document.getElementById('btn-publish-pdf').addEventListener('click', function() {
+      var sections = buildOrderedEntries();
+      var who = nameInput.value.trim() || 'Manager';
+      var dateStr = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+
+      var bodyHtml = sections.map(function(sec) {
+        var entriesHtml = sec.items.map(function(it) {
+          var ans = it.answer && it.answer.trim() ? esc(it.answer) : '<em style="color:#94A3B8;">[No response recorded]</em>';
+          return '<div class="entry">' +
+            '<div class="label">' + esc(it.label) + '</div>' +
+            '<div class="q">' + esc(it.question) + '</div>' +
+            '<div class="a">' + ans + '</div>' +
+          '</div>';
+        }).join('');
+        return '<div class="sec"><h2>' + esc(sec.title) + '</h2>' + entriesHtml + '</div>';
+      }).join('');
+
+      var win = window.open('', '_blank');
+      if (!win) {
+        document.getElementById('cap-popup-notice').style.display = 'block';
+        window.print();
+        return;
+      }
+
+      var printDoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + esc(CURRICULUM.title) + '</title>' +
+        '<style>' +
+        'body{font-family:' + FONT_CSS + ';color:#0F172A;background:#FFFFFF;margin:0;padding:36px;line-height:1.6;}' +
+        '.print-banner{text-align:center;font-weight:700;font-size:14px;padding:12px;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;margin-bottom:28px;}' +
+        '.header{border-bottom:2px solid ' + ACCENT + ';padding-bottom:16px;margin-bottom:24px;}' +
+        '.logo{max-height:42px;margin-bottom:10px;display:block;}' +
+        'h1{margin:0 0 4px 0;font-size:24px;}' +
+        '.sub{margin:0 0 8px 0;color:#475569;font-size:14px;}' +
+        '.meta{font-size:12px;color:#64748B;}' +
+        '.sec{margin-bottom:26px;page-break-inside:avoid;}' +
+        'h2{font-size:16px;border-bottom:1px solid #E2E8F0;padding-bottom:6px;margin:0 0 12px 0;}' +
+        '.entry{margin-bottom:14px;padding:12px 16px;border:1px solid #E2E8F0;border-left:4px solid ' + ACCENT + ';border-radius:6px;}' +
+        '.label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:' + ACCENT + ';margin-bottom:4px;}' +
+        '.q{font-size:14px;font-weight:600;margin-bottom:6px;}' +
+        '.a{font-size:14px;white-space:pre-wrap;color:#1E293B;}' +
+        '@media print{.print-banner{display:none !important;}body{padding:0;}}' +
+        '</style></head><body>' +
+        '<div class="print-banner">To save your reflections: Print, then select &ldquo;Save as PDF&rdquo; &nbsp;|&nbsp; <button onclick="window.print()" style="padding:6px 12px;cursor:pointer;font-weight:600;">Print / Save PDF</button></div>' +
+        '<div class="header">' +
+        (LOGO_URL ? '<img src="' + LOGO_URL + '" class="logo" alt="Logo">' : '') +
+        '<h1>' + esc(CURRICULUM.title) + '</h1>' +
+        '<p class="sub">' + esc(CURRICULUM.subtitle) + '</p>' +
+        '<div class="meta">Prepared by: ' + esc(who) + ' &nbsp;|&nbsp; Published: ' + esc(dateStr) + '</div>' +
+        '</div>' +
+        bodyHtml +
+        '</body></html>';
+
+      win.document.open();
+      win.document.write(printDoc);
+      win.document.close();
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', function() {
+      var payload = {
+        learnerName: nameInput.value || '',
+        exportedAt: new Date().toISOString(),
+        entries: collectAllJournalKeys()
+      };
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'manager-journal-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    render();
+  })();
+  <\/script>
+</body>
+</html>`;
+      }
+
+      // Update Generator Tab
+      function renderGenerator() {
+        const blockType = document.getElementById('gen-block-type').value;
+        const modPickerWrap = document.getElementById('gen-module-picker-wrap');
+        const modSelect = document.getElementById('gen-module-select');
+        const noteEl = document.getElementById('gen-note');
+        const codeEl = document.getElementById('gen-code-output');
+        const filenameEl = document.getElementById('gen-filename-label');
+        const sizeEl = document.getElementById('gen-size-label');
+
+        const prevVal = modSelect.value;
+        modSelect.innerHTML = config.modules.map((m, i) => `<option value="${escapeHtml(m.id)}">Module ${i + 1}: ${escapeHtml(m.title)}</option>`).join('');
+        if (config.modules.some(m => m.id === prevVal)) modSelect.value = prevVal;
+
+        let code = '';
+        let filename = 'capstone-journal-pdf.html';
+
+        if (blockType === 'module') {
+          modPickerWrap.classList.remove('hidden');
+          const targetMod = config.modules.find(m => m.id === modSelect.value) || config.modules[0];
+          if (targetMod) {
+            code = generateModuleCode(targetMod);
+            const idx = config.modules.indexOf(targetMod) + 1;
+            filename = `module-${idx}-reflection.html`;
+          } else {
+            code = '<!-- Add at least one module in Tab 1 first. -->';
+          }
+          noteEl.innerHTML = '<strong>Part A (Lesson Block):</strong> Paste into a Rise Multimedia &gt; Embed block (or host on your LMS/web server). Keys save under prefix <code>' + escapeHtml(config.prefix) + '</code>.';
+        } else {
+          modPickerWrap.classList.add('hidden');
+          code = generateCapstoneCode();
+          filename = 'capstone-manager-journal.html';
+          noteEl.innerHTML = '<strong>Part B (Capstone Publisher):</strong> Place at the end of the curriculum. Collates all keys matching <code>' + escapeHtml(config.prefix) + '</code> with natural numeric sorting and opens a clean print-to-PDF window.';
+        }
+
+        codeEl.value = code;
+        filenameEl.textContent = filename;
+        sizeEl.textContent = (new Blob([code]).size / 1024).toFixed(1) + ' KB';
+      }
+
+      // Live Preview Renderer (Tab 3)
+      function getPreviewStorageKey() {
+        return (config.prefix || 'Rise_') + '_studio_preview_v2';
+      }
+
+      function readPreviewData() {
+        try {
+          const raw = localStorage.getItem(getPreviewStorageKey());
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { learnerName: '', responses: {} };
+      }
+
+      function writePreviewData(data) {
+        try {
+          localStorage.setItem(getPreviewStorageKey(), JSON.stringify(data));
+        } catch (e) {}
+      }
+
+      function renderPreview() {
+        const pillsEl = document.getElementById('preview-nav-pills');
+        const stageEl = document.getElementById('preview-stage');
+
+        if (previewTarget !== 'capstone' && !config.modules.some(m => m.id === previewTarget)) {
+          previewTarget = config.modules[0] ? config.modules[0].id : 'capstone';
+        }
+
+        let pillsHtml = config.modules.map((m, i) => {
+          const active = previewTarget === m.id;
+          return `<button type="button" data-preview-target="${escapeHtml(m.id)}" class="preview-pill px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${active ? 'text-white border-transparent' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}" ${active ? `style="background-color:${config.theme.accent}"` : ''}>Lesson ${i + 1}</button>`;
+        }).join('');
+
+        const capActive = previewTarget === 'capstone';
+        pillsHtml += `<button type="button" data-preview-target="capstone" class="preview-pill px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${capActive ? 'text-white border-transparent' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}" ${capActive ? `style="background-color:${config.theme.accent}"` : ''}>Final Lesson: Capstone PDF</button>`;
+        pillsEl.innerHTML = pillsHtml;
+
+        const data = readPreviewData();
+        const font = getFontCss(config.theme.font);
+        const accent = config.theme.accent;
+        const radius = config.theme.radius;
+
+        if (previewTarget === 'capstone') {
+          let total = 0;
+          let answered = 0;
+          const modsHtml = config.modules.map(m => {
+            const entries = m.prompts.map(p => {
+              total++;
+              const r = (data.responses && data.responses[p.key]) ? data.responses[p.key].text : '';
+              if (r && r.trim()) answered++;
+              return `
+                <div class="mb-4 p-4 bg-white border border-slate-200" style="border-radius:${radius}; border-left: 4px solid ${accent};">
+                  <div class="text-[11px] font-bold uppercase tracking-wider mb-1" style="color:${accent}">${escapeHtml(p.label)}</div>
+                  <div class="text-sm font-semibold text-slate-800 mb-2">${escapeHtml(p.question)}</div>
+                  <textarea data-cap-prompt="${escapeHtml(p.key)}" rows="3" class="preview-cap-input w-full p-2.5 text-sm border border-slate-200 rounded-md focus:outline-none no-print" placeholder="${escapeHtml(p.placeholder)}">${escapeHtml(r)}</textarea>
+                  <div class="hidden print:block text-sm text-slate-900 whitespace-pre-wrap">${r && r.trim() ? escapeHtml(r) : '[No response recorded]'}</div>
+                </div>
+              `;
+            }).join('');
+
+            return `
+              <div class="mb-6">
+                <h3 class="text-base font-bold text-slate-900 pb-1.5 mb-3 border-b border-slate-200">${escapeHtml(m.title)}</h3>
+                ${entries}
+              </div>
+            `;
+          }).join('');
+
+          stageEl.innerHTML = `
+            <div id="print-preview-area" class="bg-white border border-slate-200 p-6 sm:p-8" style="border-radius:${radius}; font-family:${font};">
+              <div class="flex flex-wrap items-start justify-between gap-4 pb-4 mb-5" style="border-bottom: 2px solid ${accent};">
+                <div>
+                  ${config.theme.logoDataUrl ? `<img src="${config.theme.logoDataUrl}" alt="Brand logo" class="h-9 w-auto mb-2 object-contain" />` : ''}
+                  <h2 class="text-xl font-bold text-slate-900">${escapeHtml(config.title)}</h2>
+                  <p class="text-sm text-slate-600">${escapeHtml(config.subtitle)}</p>
+                  <p class="hidden print:block text-xs text-slate-500 mt-1">Prepared by: ${escapeHtml(data.learnerName || 'Manager')} | Published: ${new Date().toLocaleDateString()}</p>
+                </div>
+                <button type="button" id="btn-preview-print" class="no-print px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:opacity-90" style="background-color:${accent}; border-radius:${radius};">
+                  Publish Manager Journal (PDF)
+                </button>
+              </div>
+              <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 p-3.5 mb-6" style="border-radius:${radius};">
+                <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                  <label class="text-xs font-semibold text-slate-700 whitespace-nowrap">Prepared by:</label>
+                  <input type="text" id="preview-learner-name" value="${escapeHtml(data.learnerName || '')}" placeholder="Your name and role" class="flex-1 px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md" />
+                </div>
+                <span class="text-xs font-semibold" style="color:${accent};">${answered} of ${total} reflections completed</span>
+              </div>
+              ${modsHtml}
+            </div>
+          `;
+
+          document.getElementById('btn-preview-print').addEventListener('click', () => window.print());
+          document.getElementById('preview-learner-name').addEventListener('input', (e) => {
+            const d = readPreviewData();
+            d.learnerName = e.target.value;
+            writePreviewData(d);
+          });
+          stageEl.querySelectorAll('.preview-cap-input').forEach(ta => {
+            ta.addEventListener('input', (e) => {
+              const pkey = e.target.getAttribute('data-cap-prompt');
+              const d = readPreviewData();
+              if (!d.responses) d.responses = {};
+              d.responses[pkey] = { text: e.target.value, updatedAt: new Date().toISOString() };
+              writePreviewData(d);
+              renderPreview();
+              const refocused = stageEl.querySelector(`[data-cap-prompt="${pkey}"]`);
+              if (refocused) {
+                refocused.focus();
+                refocused.selectionStart = refocused.selectionEnd = refocused.value.length;
+              }
+            });
+          });
+        } else {
+          const mod = config.modules.find(m => m.id === previewTarget);
+          if (!mod) return;
+          const promptsHtml = mod.prompts.map(p => {
+            const r = (data.responses && data.responses[p.key]) ? data.responses[p.key].text : '';
+            const words = r.trim() ? r.trim().split(/\s+/).length : 0;
+            return `
+              <div class="mb-5 last:mb-0">
+                <span class="inline-block text-[11px] font-bold uppercase tracking-wider mb-1" style="color:${accent}">${escapeHtml(p.label)}</span>
+                <p class="text-sm font-semibold text-slate-800 mb-2">${escapeHtml(p.question)}</p>
+                <textarea data-mod-prompt="${escapeHtml(p.key)}" rows="4" class="preview-mod-input w-full p-3 text-sm bg-white border border-slate-300 focus:outline-none" style="border-radius:${radius};" placeholder="${escapeHtml(p.placeholder)}">${escapeHtml(r)}</textarea>
+                <div class="flex justify-between text-xs text-slate-500 mt-1">
+                  <span class="word-count">${words} ${words === 1 ? 'word' : 'words'}</span>
+                  <span class="save-ind text-emerald-700">${r ? '\u2713 Saved to browser' : ''}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          stageEl.innerHTML = `
+            <div class="bg-white border border-slate-200 p-6 sm:p-7" style="border-radius:${radius}; font-family:${font};">
+              <div class="flex items-center justify-between gap-3 pb-3.5 mb-5 border-b border-slate-200">
+                <h2 class="text-lg font-bold text-slate-900">${escapeHtml(mod.title)}</h2>
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Auto-saves locally</span>
+              </div>
+              ${promptsHtml}
+            </div>
+          `;
+
+          stageEl.querySelectorAll('.preview-mod-input').forEach(ta => {
+            ta.addEventListener('input', (e) => {
+              const pkey = e.target.getAttribute('data-mod-prompt');
+              const val = e.target.value;
+              const d = readPreviewData();
+              if (!d.responses) d.responses = {};
+              d.responses[pkey] = { text: val, updatedAt: new Date().toISOString() };
+              writePreviewData(d);
+              const parent = e.target.parentElement;
+              const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+              parent.querySelector('.word-count').textContent = words + (words === 1 ? ' word' : ' words');
+              parent.querySelector('.save-ind').textContent = '\u2713 Saved to browser';
+            });
+          });
+        }
+      }
+
+      // Tab Switching
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + tabName).classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isTarget = btn.getAttribute('data-tab') === tabName;
+          btn.classList.toggle('bg-white', isTarget);
+          btn.classList.toggle('text-slate-900', isTarget);
+          btn.classList.toggle('shadow-sm', isTarget);
+          btn.classList.toggle('text-slate-600', !isTarget);
+        });
+
+        if (tabName === 'generator') renderGenerator();
+        if (tabName === 'preview') renderPreview();
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      document.getElementById('cfg-title').addEventListener('input', (e) => {
+        config.title = e.target.value;
+        saveConfig();
+      });
+      document.getElementById('cfg-subtitle').addEventListener('input', (e) => {
+        config.subtitle = e.target.value;
+        saveConfig();
+      });
+      document.getElementById('cfg-prefix').addEventListener('input', (e) => {
+        config.prefix = e.target.value.replace(/[^a-zA-Z0-9_-]/g, '') || 'Rise_';
+        document.getElementById('prefix-example').textContent = config.prefix + 'q1';
+        saveConfig();
+      });
+      document.getElementById('cfg-storage-mode').addEventListener('change', (e) => {
+        config.storageMode = e.target.value;
+        saveConfig();
+        syncSettingsInputs();
+      });
+
+      document.getElementById('theme-accent').addEventListener('input', (e) => {
+        config.theme.accent = e.target.value.toUpperCase();
+        saveConfig();
+        syncSettingsInputs();
+      });
+      document.getElementById('theme-accent-hex').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+          config.theme.accent = val.toUpperCase();
+          saveConfig();
+          syncSettingsInputs();
+        }
+      });
+      document.querySelectorAll('.color-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          config.theme.accent = btn.getAttribute('data-color');
+          saveConfig();
+          syncSettingsInputs();
+        });
+      });
+      document.getElementById('theme-font').addEventListener('change', (e) => {
+        config.theme.font = e.target.value;
+        saveConfig();
+      });
+      document.getElementById('theme-radius').addEventListener('change', (e) => {
+        config.theme.radius = e.target.value;
+        saveConfig();
+      });
+
+      document.getElementById('theme-logo-upload').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          config.theme.logoDataUrl = ev.target.result;
+          saveConfig();
+          syncSettingsInputs();
+          showToast('Logo embedded into Capstone template');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('btn-clear-logo').addEventListener('click', () => {
+        config.theme.logoDataUrl = '';
+        saveConfig();
+        syncSettingsInputs();
+      });
+
+      document.getElementById('btn-add-module').addEventListener('click', () => {
+        const num = config.modules.length + 1;
+        config.modules.push({
+          id: uid('mod'),
+          title: `Module ${num}: New Reflection`,
+          prompts: [{
+            key: nextQuestionKey(),
+            label: 'Key Takeaway',
+            question: 'What is your main takeaway from this lesson and how will you apply it with your team?',
+            placeholder: 'Write your reflection here...'
+          }]
+        });
+        saveConfig();
+        renderModules();
+      });
+
+      document.getElementById('modules-list').addEventListener('input', (e) => {
+        const t = e.target;
+        const mIdx = parseInt(t.getAttribute('data-mod'), 10);
+        const pIdx = parseInt(t.getAttribute('data-prompt'), 10);
+        if (t.classList.contains('input-mod-title')) {
+          config.modules[mIdx].title = t.value;
+        } else if (t.classList.contains('input-prompt-key')) {
+          config.modules[mIdx].prompts[pIdx].key = t.value.replace(/[^a-zA-Z0-9_-]/g, '');
+        } else if (t.classList.contains('input-prompt-label')) {
+          config.modules[mIdx].prompts[pIdx].label = t.value;
+        } else if (t.classList.contains('input-prompt-placeholder')) {
+          config.modules[mIdx].prompts[pIdx].placeholder = t.value;
+        } else if (t.classList.contains('input-prompt-question')) {
+          config.modules[mIdx].prompts[pIdx].question = t.value;
+        }
+        saveConfig();
+      });
+
+      document.getElementById('modules-list').addEventListener('click', (e) => {
+        const t = e.target;
+        if (t.classList.contains('btn-add-prompt')) {
+          const mIdx = parseInt(t.getAttribute('data-mod'), 10);
+          config.modules[mIdx].prompts.push({
+            key: nextQuestionKey(),
+            label: 'Reflection',
+            question: 'What stood out to you most in this section?',
+            placeholder: 'Write your reflection...'
+          });
+          saveConfig();
+          renderModules();
+        } else if (t.classList.contains('btn-del-prompt')) {
+          const mIdx = parseInt(t.getAttribute('data-mod'), 10);
+          const pIdx = parseInt(t.getAttribute('data-prompt'), 10);
+          config.modules[mIdx].prompts.splice(pIdx, 1);
+          saveConfig();
+          renderModules();
+        } else if (t.classList.contains('btn-del-mod')) {
+          const mIdx = parseInt(t.getAttribute('data-mod'), 10);
+          config.modules.splice(mIdx, 1);
+          saveConfig();
+          renderModules();
+        } else if (t.classList.contains('btn-move-mod')) {
+          const mIdx = parseInt(t.getAttribute('data-mod'), 10);
+          const dir = parseInt(t.getAttribute('data-dir'), 10);
+          const targetIdx = mIdx + dir;
+          if (targetIdx >= 0 && targetIdx < config.modules.length) {
+            const temp = config.modules[mIdx];
+            config.modules[mIdx] = config.modules[targetIdx];
+            config.modules[targetIdx] = temp;
+            saveConfig();
+            renderModules();
+          }
+        }
+      });
+
+      document.getElementById('btn-export-config').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'rise-journal-config.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Curriculum config exported');
+      });
+
+      document.getElementById('input-import-config').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed && Array.isArray(parsed.modules)) {
+              config = parsed;
+              saveConfig();
+              syncSettingsInputs();
+              renderModules();
+              showToast('Curriculum config imported');
+            }
+          } catch (err) {
+            showToast('Invalid JSON config file');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('gen-block-type').addEventListener('change', renderGenerator);
+      document.getElementById('gen-module-select').addEventListener('change', renderGenerator);
+
+      document.getElementById('btn-copy-code').addEventListener('click', () => {
+        const code = document.getElementById('gen-code-output').value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(() => showToast('HTML snippet copied to clipboard')).catch(() => fallbackCopy(code));
+        } else {
+          fallbackCopy(code);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.getElementById('gen-code-output');
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('HTML snippet copied to clipboard');
+        } catch (e) {
+          showToast('Select all and copy manually');
+        }
+      }
+
+      document.getElementById('btn-download-html').addEventListener('click', () => {
+        const code = document.getElementById('gen-code-output').value;
+        const filename = document.getElementById('gen-filename-label').textContent || 'rise-block.html';
+        const blob = new Blob([code], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded ' + filename);
+      });
+
+      document.getElementById('preview-nav-pills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.preview-pill');
+        if (!btn) return;
+        previewTarget = btn.getAttribute('data-preview-target');
+        renderPreview();
+      });
+
+      document.getElementById('btn-fill-sample').addEventListener('click', () => {
+        const d = readPreviewData();
+        d.learnerName = d.learnerName || 'Alex Rivera, Engineering Manager';
+        if (!d.responses) d.responses = {};
+        const samples = [
+          'Stepping back from weekly sprint bug triage and delegating that rotation to our senior tech lead.',
+          'The team wants clearer context on why priorities shift, not just the updated ticket list.',
+          'Anchor Friday 1:1 on the client handoff delay: observed behavior was skipping the dry-run checklist.',
+          'Run a 15-minute Monday alignment check-in and review blockers every Wednesday.'
+        ];
+        let idx = 0;
+        config.modules.forEach(m => {
+          m.prompts.forEach(p => {
+            d.responses[p.key] = {
+              text: samples[idx % samples.length],
+              updatedAt: new Date().toISOString()
+            };
+            idx++;
+          });
+        });
+        writePreviewData(d);
+        renderPreview();
+        showToast('Sample responses populated');
+      });
+
+      document.getElementById('btn-reset-preview').addEventListener('click', () => {
+        try { localStorage.removeItem(getPreviewStorageKey()); } catch (e) {}
+        renderPreview();
+        showToast('Preview responses cleared');
+      });
+
+      // Onboarding Walkthrough Controller
+      const ONBOARDING_PREF_KEY = 'rise_journal_studio_hide_onb_v1';
+      let onbStep = 0;
+
+      const onboardingSteps = [
+        {
+          title: 'Bridge Reflections Across Rise Lessons',
+          desc: 'Articulate Rise isolates every Multimedia Embed block in its own iframe, so lessons cannot talk to each other natively. This Studio solves that by connecting repeatable Part A Journal Question Blocks to a final Part B Capstone Publisher through shared storage.',
+          visual: `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+              <div class="bg-white border border-slate-200 rounded-lg p-3">
+                <div class="text-[11px] font-bold uppercase text-blue-600 mb-1">Lesson 1 Embed</div>
+                <div class="text-xs font-semibold text-slate-800">Part A: Question Block</div>
+                <div class="text-[11px] text-slate-500 mt-1 font-mono">Rise_q1, Rise_q2</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-lg p-3">
+                <div class="text-[11px] font-bold uppercase text-emerald-700 mb-1">Shared Storage</div>
+                <div class="text-xs font-semibold text-slate-800">LMS (SCORM/xAPI) + Local</div>
+                <div class="text-[11px] text-slate-500 mt-1">Auto-saves every keystroke</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-lg p-3">
+                <div class="text-[11px] font-bold uppercase text-slate-700 mb-1">Final Lesson</div>
+                <div class="text-xs font-semibold text-slate-800">Part B: Capstone PDF</div>
+                <div class="text-[11px] text-slate-500 mt-1">Collates &amp; prints cleanly</div>
+              </div>
+            </div>`,
+          tip: 'All learner reflections stay 100% client-side in their browser or LMS profile. Nothing is ever sent to an external server.'
+        },
+        {
+          title: 'Step 1: Craft Questions & Match Your Rise Theme',
+          desc: 'Use the "1. Questions & Theme" tab to organize your curriculum modules, set your Shared Key Prefix (such as Rise_), choose your LMS persistence mode, and match your Rise course accent color, font pairing, and brand logo.',
+          visual: `
+            <div class="space-y-2 text-xs text-slate-700">
+              <div class="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
+                <span class="font-semibold">Universal LMS (SCORM 2004 / 1.2 / xAPI)</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium">Recommended for Reach 360</span>
+              </div>
+              <div class="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-3 py-2">
+                <span class="font-semibold">LocalStorage Only</span>
+                <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-medium">Best for Multi-Course Journeys</span>
+              </div>
+            </div>`,
+          tip: 'If you are publishing to Reach 360 and want reflections to survive device switching, export your Rise course as SCORM 2004 4th Edition (64,000-character limit vs. 4,096 in SCORM 1.2).'
+        },
+        {
+          title: 'Step 2: Generate & Embed Part A and Part B',
+          desc: 'Open "2. Code Blocks" to generate self-contained HTML snippets. Drop Part A into each lesson where managers pause to reflect, and place Part B once at the end of the curriculum.',
+          visual: `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+                <div class="font-bold text-slate-900">Part A: Module Reflection</div>
+                <p class="text-slate-600">Paste into Rise Multimedia &gt; Embed (or host on your LMS/web server). Shows live word count and "&check; Saved to browser".</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
+                <div class="font-bold text-slate-900">Part B: Capstone Publisher</div>
+                <p class="text-slate-600">Scans all matching keys, sorts naturally (q1, q2... q10), lets learners fill gaps, and opens a clean print-to-PDF window.</p>
+              </div>
+            </div>`,
+          tip: 'Use "Export JSON" in Curriculum Settings to save your question blueprint so you can update or reuse it for future cohorts.'
+        },
+        {
+          title: 'Step 3: Test the Full Learner Journey Live',
+          desc: 'Switch to "3. Live Test" to walk through Lesson 1, Lesson 2, and the Final Capstone PDF exactly as a manager would. You can populate sample answers in one click and test the print-to-PDF output.',
+          visual: `
+            <div class="bg-white border border-slate-200 rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-slate-900">Ready to try it?</div>
+                <div class="text-xs text-slate-500">Jump straight into the builder or preview a sample Capstone journal.</div>
+              </div>
+              <button type="button" id="btn-onb-jump-preview" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">
+                Open Live Test &rarr;
+              </button>
+            </div>`,
+          tip: 'Remind learners in an upfront Rise Note block to allow pop-ups for the LMS domain and avoid Incognito mode if using LocalStorage.'
+        }
+      ];
+
+      function renderOnboardingStep() {
+        const step = onboardingSteps[onbStep];
+        document.getElementById('onb-step-pill').textContent = `Step ${onbStep + 1} of ${onboardingSteps.length}`;
+        document.getElementById('onb-title').textContent = step.title;
+        document.getElementById('onb-desc').textContent = step.desc;
+        document.getElementById('onb-visual').innerHTML = step.visual;
+        document.getElementById('onb-tip-text').textContent = step.tip;
+
+        const dotsEl = document.getElementById('onb-dots');
+        dotsEl.innerHTML = onboardingSteps.map((_, idx) =>
+          `<button type="button" data-onb-dot="${idx}" class="w-2 h-2 rounded-full transition-colors ${idx === onbStep ? 'bg-blue-600' : 'bg-slate-300 hover:bg-slate-400'}" aria-label="Go to step ${idx + 1}"></button>`
+        ).join('');
+
+        const prevBtn = document.getElementById('btn-onb-prev');
+        const nextBtn = document.getElementById('btn-onb-next');
+        prevBtn.disabled = onbStep === 0;
+        nextBtn.textContent = onbStep === onboardingSteps.length - 1 ? 'Start Building' : 'Next';
+        nextBtn.style.backgroundColor = config.theme.accent;
+
+        const jumpBtn = document.getElementById('btn-onb-jump-preview');
+        if (jumpBtn) {
+          jumpBtn.addEventListener('click', () => {
+            closeOnboarding();
+            switchTab('preview');
+          });
+        }
+      }
+
+      function openOnboarding(startStep) {
+        onbStep = typeof startStep === 'number' ? startStep : 0;
+        const modal = document.getElementById('onboarding-modal');
+        try {
+          document.getElementById('onb-dont-show').checked = localStorage.getItem(ONBOARDING_PREF_KEY) === '1';
+        } catch (e) {}
+        renderOnboardingStep();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeOnboarding() {
+        const modal = document.getElementById('onboarding-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        try {
+          const hide = document.getElementById('onb-dont-show').checked;
+          if (hide) {
+            localStorage.setItem(ONBOARDING_PREF_KEY, '1');
+          } else {
+            localStorage.removeItem(ONBOARDING_PREF_KEY);
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById('btn-open-onboarding').addEventListener('click', () => openOnboarding(0));
+      document.getElementById('btn-close-onboarding').addEventListener('click', closeOnboarding);
+      document.getElementById('onboarding-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'onboarding-modal') closeOnboarding();
+      });
+      document.getElementById('onb-dots').addEventListener('click', (e) => {
+        const dot = e.target.closest('[data-onb-dot]');
+        if (!dot) return;
+        onbStep = parseInt(dot.getAttribute('data-onb-dot'), 10);
+        renderOnboardingStep();
+      });
+      document.getElementById('btn-onb-prev').addEventListener('click', () => {
+        if (onbStep > 0) {
+          onbStep--;
+          renderOnboardingStep();
+        }
+      });
+      document.getElementById('btn-onb-next').addEventListener('click', () => {
+        if (onbStep < onboardingSteps.length - 1) {
+          onbStep++;
+          renderOnboardingStep();
+        } else {
+          try {
+            localStorage.setItem(ONBOARDING_PREF_KEY, '1');
+          } catch (e) {}
+          closeOnboarding();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        const modal = document.getElementById('onboarding-modal');
+        if (modal.classList.contains('hidden')) return;
+        if (e.key === 'Escape') closeOnboarding();
+        if (e.key === 'ArrowRight' && onbStep < onboardingSteps.length - 1) {
+          onbStep++;
+          renderOnboardingStep();
+        }
+        if (e.key === 'ArrowLeft' && onbStep > 0) {
+          onbStep--;
+          renderOnboardingStep();
+        }
+      });
+
+      syncSettingsInputs();
+      renderModules();
+      try {
+        if (localStorage.getItem(ONBOARDING_PREF_KEY) !== '1') {
+          openOnboarding(0);
+        }
+      } catch (e) {
+        openOnboarding(0);
+      }
+    })();
+  </script>
+</body>
+</html>

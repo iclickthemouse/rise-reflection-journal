@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Articulate Rise 360 Course Simulator | Manager Journal</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Merriweather:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --rise-accent: #2563EB;
+      --rise-accent-soft: #EFF6FF;
+      --rise-ink: #313537;
+      --rise-muted: #6C757D;
+      --rise-border: #E8EAED;
+    }
+    body {
+      font-family: 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #FFFFFF;
+      color: var(--rise-ink);
+    }
+    .rise-serif {
+      font-family: 'Merriweather', Georgia, serif;
+    }
+    .rise-sidebar {
+      width: 290px;
+      transition: transform 0.25s ease, margin-left 0.25s ease;
+    }
+    .rise-sidebar.collapsed {
+      margin-left: -290px;
+    }
+    @media (max-width: 1023px) {
+      .rise-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 40;
+        margin-left: 0 !important;
+      }
+      .rise-sidebar.collapsed {
+        transform: translateX(-100%);
+      }
+    }
+    .lesson-item.active {
+      background-color: #F4F6F8;
+      border-left: 3px solid var(--rise-accent);
+    }
+    .lesson-item {
+      border-left: 3px solid transparent;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #rise-print-sheet, #rise-print-sheet * { visibility: visible; }
+      #rise-print-sheet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #FFFFFF;
+        padding: 0;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-800 min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Simulated LMS / Reach 360 Top Chrome -->
+  <div class="bg-slate-900 text-slate-200 text-xs px-4 py-2 flex flex-wrap items-center justify-between gap-3 no-print">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-flex items-center gap-1.5 font-semibold text-white">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        Articulate Rise 360 Simulator
+      </span>
+      <span class="text-slate-400 hidden sm:inline">|</span>
+      <span class="text-slate-300 hidden sm:inline">Live Cross-Lesson Journal &amp; SCORM 2004 / xAPI Storage Demo</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" id="btn-toggle-lms-drawer" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition-colors">
+        Inspect LMS Storage (<span id="lms-key-count">0</span>)
+      </button>
+      <button type="button" id="btn-reset-course" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-rose-900/60 border border-slate-700 text-slate-300 hover:text-white transition-colors">
+        Reset Demo
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Rise Learner Shell -->
+  <div class="flex-1 flex relative">
+
+    <!-- Left Collapsible Rise Sidebar -->
+    <aside id="rise-sidebar" class="rise-sidebar bg-white border-r border-slate-200 flex flex-col shrink-0 no-print">
+      <!-- Rise Cover Header inside Sidebar -->
+      <div class="p-6 border-b border-slate-200 bg-white">
+        <div class="text-[11px] font-bold uppercase tracking-widest mb-2" style="color: var(--rise-accent);">
+          Manager Onboarding
+        </div>
+        <h1 class="text-xl font-black text-slate-900 leading-tight mb-4">
+          Leading with Clarity
+        </h1>
+        <!-- Course Progress Bar -->
+        <div class="space-y-1.5">
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="course-progress-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background-color: var(--rise-accent);"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span id="course-progress-pct">0% COMPLETE</span>
+            <span id="sidebar-journal-count">0/4 saved</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Search (Authentic Rise feature) -->
+      <div class="px-4 py-3 border-b border-slate-100">
+        <div class="relative">
+          <input type="text" id="sidebar-search" placeholder="Search lessons..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:bg-white focus:border-blue-500" />
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
+        </div>
+      </div>
+
+      <!-- Sidebar Lesson Outline -->
+      <nav id="sidebar-lessons" class="flex-1 overflow-y-auto py-3" aria-label="Course Outline"></nav>
+    </aside>
+
+    <!-- Main Rise Lesson Viewport -->
+    <div class="flex-1 flex flex-col min-w-0 bg-white">
+
+      <!-- Sticky Lesson Top Bar -->
+      <header class="h-14 border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-20 px-4 sm:px-6 flex items-center justify-between gap-4 no-print">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" id="btn-toggle-sidebar" class="p-2 -ml-2 rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900" aria-label="Toggle course menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <span id="topbar-lesson-title" class="text-sm font-bold text-slate-800 truncate"></span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+            SCORM 2004 / xAPI Ready
+          </span>
+        </div>
+      </header>
+
+      <!-- Centered Rise Reading Column -->
+      <main id="rise-lesson-stage" class="flex-1 w-full max-w-[760px] mx-auto px-6 sm:px-10 py-12 space-y-10"></main>
+
+      <!-- Rise Full-Width Bottom Navigation Band -->
+      <footer id="rise-bottom-nav" class="border-t border-slate-200 bg-slate-50 no-print"></footer>
+    </div>
+  </div>
+
+  <!-- Simulated LMS Storage Inspector Drawer -->
+  <div id="lms-drawer" class="fixed right-4 bottom-4 z-50 w-full max-w-md bg-slate-950 text-slate-100 border border-slate-800 rounded-xl shadow-2xl hidden flex-col overflow-hidden no-print">
+    <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+      <div>
+        <div class="text-xs font-bold text-white">Live LMS &amp; Browser Storage Inspector</div>
+        <div class="text-[11px] text-slate-400">cmi.suspend_data (SCORM 2004) + localStorage mirror</div>
+      </div>
+      <button type="button" id="btn-close-drawer" class="text-slate-400 hover:text-white text-xs px-2 py-1 rounded hover:bg-slate-800">Close</button>
+    </div>
+    <div class="p-4 space-y-2">
+      <div class="flex items-center justify-between text-[11px] text-slate-400">
+        <span>Shared Prefix: <code class="text-blue-400">Rise_</code></span>
+        <span id="lms-byte-counter">0 / 64,000 chars</span>
+      </div>
+      <pre id="lms-json-view" class="text-[11px] leading-relaxed font-mono bg-slate-900 border border-slate-800 rounded-lg p-3 max-h-64 overflow-auto text-emerald-300"></pre>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PREFIX = 'Rise_';
+      const STATE_KEY = 'rise_sim_course_progress_v1';
+
+      const course = {
+        title: 'Leading with Clarity',
+        sections: [
+          {
+            name: 'SECTION 1: FOUNDATIONS',
+            lessons: [
+              {
+                id: 'lesson_1',
+                number: 'Lesson 1 of 4',
+                title: 'Transitioning to Management',
+                type: 'lesson',
+                intro: 'Stepping into a people-leadership role changes how your impact is measured. Your work shifts from solving every technical problem yourself to creating the clarity, cadence, and safety that lets your team solve them.',
+                statement: 'Most onboarding is reflection: taking in new information, making sense of it in your own context, and writing down your reaction so it sticks.',
+                note: 'Your reflections below save automatically to your private LMS profile and browser under Rise_q1 and Rise_q2. At the end of this course, you will publish all of your entries into a clean Manager Field Journal PDF.',
+                questions: [
+                  {
+                    key: 'q1',
+                    label: 'Mindset Shift',
+                    question: 'What is one responsibility from your individual contributor role that you need to let go of this month, and who can own it?',
+                    placeholder: 'Write your reflection here...'
+                  },
+                  {
+                    key: 'q2',
+                    label: 'Early Listening',
+                    question: 'In your first 1:1 listening tour, what surprised you most about what your team needs from you?',
+                    placeholder: 'Capture key themes or takeaways...'
+                  }
+                ]
+              },
+              {
+                id: 'lesson_2',
+                number: 'Lesson 2 of 4',
+                title: 'Coaching & Direct Feedback',
+                type: 'lesson',
+                intro: 'Clear, timely feedback is the highest-leverage habit a new manager builds. Anchoring conversations in specific observed behavior and measurable impact removes guesswork and lowers defensiveness.',
+                statement: 'Notice that even though this is a separate Rise lesson in an isolated frame, your Lesson 1 reflections are already preserved in shared storage.',
+                note: '',
+                questions: [
+                  {
+                    key: 'q3',
+                    label: 'Feedback Preparation',
+                    question: 'Think of an upcoming feedback conversation. What specific observed behavior and impact will you anchor it on?',
+                    placeholder: 'Situation, behavior, and impact...'
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            name: 'SECTION 2: COMMITMENTS & CAPSTONE',
+            lessons: [
+              {
+                id: 'lesson_3',
+                number: 'Lesson 3 of 4',
+                title: 'Your 90-Day Leadership Habits',
+                type: 'lesson',
+                intro: 'Sustainable leadership comes from small weekly rhythms rather than one-time initiatives. Pick one observable habit you can keep even during your busiest sprint.',
+                statement: 'Strong habits are specific enough to put on a calendar and simple enough to measure every Friday.',
+                note: '',
+                questions: [
+                  {
+                    key: 'q4',
+                    label: '90-Day Commitment',
+                    question: 'Which single management habit will you practice every week for the next 90 days, and how will you measure if it is working?',
+                    placeholder: 'My 90-day commitment...'
+                  }
+                ]
+              },
+              {
+                id: 'lesson_4',
+                number: 'Lesson 4 of 4',
+                title: 'Capstone: Publish Your Manager Journal',
+                type: 'capstone',
+                intro: 'Every reflection you wrote across Lessons 1 through 3 has been collated below in chronological order. Review your entries, fill in any gaps, add your name, and publish your takeaway PDF.'
+              }
+            ]
+          }
+        ]
+      };
+
+      const flatLessons = course.sections.flatMap(s => s.lessons);
+      let currentLessonId = flatLessons[0].id;
+      let searchQuery = '';
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STATE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { completed: {} };
+      }
+
+      function saveProgress(prog) {
+        try {
+          localStorage.setItem(STATE_KEY, JSON.stringify(prog));
+        } catch (e) {}
+      }
+
+      function getRecord(qKey) {
+        try {
+          const raw = localStorage.getItem(PREFIX + qKey);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { answer: '', updatedAt: '' };
+      }
+
+      function saveRecord(qKey, payload) {
+        try {
+          localStorage.setItem(PREFIX + qKey, JSON.stringify(payload));
+        } catch (e) {}
+        updateStorageInspector();
+        renderSidebar();
+      }
+
+      function getLearnerName() {
+        try {
+          const raw = localStorage.getItem(PREFIX + 'learner_meta');
+          if (raw) return JSON.parse(raw).learnerName || '';
+        } catch (e) {}
+        return '';
+      }
+
+      function setLearnerName(name) {
+        try {
+          localStorage.setItem(PREFIX + 'learner_meta', JSON.stringify({ learnerName: name }));
+        } catch (e) {}
+        updateStorageInspector();
+      }
+
+      function collectJournalPayload() {
+        const out = { scorm_2004_suspend_data: { riseJournal: {} } };
+        ['q1', 'q2', 'q3', 'q4'].forEach(k => {
+          const r = getRecord(k);
+          if (r.answer && r.answer.trim()) {
+            out.scorm_2004_suspend_data.riseJournal[PREFIX + k] = r;
+          }
+        });
+        const name = getLearnerName();
+        if (name) out.scorm_2004_suspend_data.learnerName = name;
+        return out;
+      }
+
+      function updateStorageInspector() {
+        const payload = collectJournalPayload();
+        const keys = Object.keys(payload.scorm_2004_suspend_data.riseJournal);
+        const serialized = JSON.stringify(payload, null, 2);
+        document.getElementById('lms-key-count').textContent = keys.length;
+        document.getElementById('lms-byte-counter').textContent = serialized.length.toLocaleString() + ' / 64,000 chars';
+        document.getElementById('lms-json-view').textContent = serialized;
+      }
+
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderSidebar() {
+        const prog = loadProgress();
+        const completedCount = flatLessons.filter(l => prog.completed[l.id]).length;
+        const pct = Math.round((completedCount / flatLessons.length) * 100);
+        document.getElementById('course-progress-bar').style.width = pct + '%';
+        document.getElementById('course-progress-pct').textContent = pct + '% COMPLETE';
+
+        const savedCount = ['q1', 'q2', 'q3', 'q4'].filter(k => {
+          const r = getRecord(k);
+          return r.answer && r.answer.trim();
+        }).length;
+        document.getElementById('sidebar-journal-count').textContent = savedCount + '/4 saved';
+
+        const nav = document.getElementById('sidebar-lessons');
+        const q = searchQuery.trim().toLowerCase();
+
+        nav.innerHTML = course.sections.map(sec => {
+          const matched = sec.lessons.filter(l => !q || l.title.toLowerCase().includes(q));
+          if (matched.length === 0) return '';
+          const rows = matched.map(l => {
+            const isActive = l.id === currentLessonId;
+            const isDone = !!prog.completed[l.id];
+            const ring = isDone
+              ? `<span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-white text-[11px] font-bold" style="background-color: var(--rise-accent);">&#10003;</span>`
+              : `<span class="w-5 h-5 rounded-full border-2 shrink-0 ${isActive ? 'border-blue-600' : 'border-slate-300'}"></span>`;
+            return `
+              <button type="button" data-lesson-id="${l.id}" class="lesson-item w-full text-left px-5 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors ${isActive ? 'active' : ''}">
+                ${ring}
+                <span class="text-sm ${isActive ? 'font-bold text-slate-900' : 'font-normal text-slate-700'} leading-snug">${escapeHtml(l.title)}</span>
+              </button>
+            `;
+          }).join('');
+
+          return `
+            <div class="mb-4">
+              <div class="px-5 py-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">${escapeHtml(sec.name)}</div>
+              <div>${rows}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderLesson() {
+        const lesson = flatLessons.find(l => l.id === currentLessonId) || flatLessons[0];
+        const idx = flatLessons.indexOf(lesson);
+        const nextLesson = flatLessons[idx + 1] || null;
+        const prevLesson = flatLessons[idx - 1] || null;
+
+        document.getElementById('topbar-lesson-title').textContent = lesson.title;
+        const stage = document.getElementById('rise-lesson-stage');
+
+        if (lesson.type === 'capstone') {
+          const allQuestions = flatLessons.filter(l => l.questions).flatMap(l =>
+            l.questions.map(q => ({ ...q, moduleTitle: l.title }))
+          );
+          const answered = allQuestions.filter(q => (getRecord(q.key).answer || '').trim()).length;
+          const learnerName = getLearnerName();
+
+          const entriesHtml = allQuestions.map(q => {
+            const rec = getRecord(q.key);
+            return `
+              <div class="p-5 bg-white border border-slate-200 rounded-lg" style="border-left: 4px solid var(--rise-accent);">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--rise-accent);">${escapeHtml(q.moduleTitle)} &middot; ${escapeHtml(q.label)}</span>
+                  <span class="text-[11px] font-mono text-slate-400">${PREFIX + q.key}</span>
+                </div>
+                <p class="text-sm font-bold text-slate-800 mb-3">${escapeHtml(q.question)}</p>
+                <textarea data-cap-key="${q.key}" rows="3" class="cap-textarea no-print w-full p-3 text-sm border border-slate-200 rounded-md focus:outline-none focus:border-blue-600" placeholder="No response recorded yet. Add one here before publishing...">${escapeHtml(rec.answer || '')}</textarea>
+                <div class="hidden print:block text-sm text-slate-900 whitespace-pre-wrap">${rec.answer && rec.answer.trim() ? escapeHtml(rec.answer) : '[No response recorded]'}</div>
+              </div>
+            `;
+          }).join('');
+
+          stage.innerHTML = `
+            <div class="space-y-4 no-print">
+              <div class="text-xs font-bold uppercase tracking-widest text-slate-400">${escapeHtml(lesson.number)}</div>
+              <h2 class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">${escapeHtml(lesson.title)}</h2>
+              <div class="w-16 h-1 rounded-full" style="background-color: var(--rise-accent);"></div>
+              <p class="text-[17px] leading-relaxed text-slate-600 pt-2">${escapeHtml(lesson.intro)}</p>
+            </div>
+
+            <!-- Simulated Rise Embed Block (Part B: Capstone Publisher) -->
+            <div id="rise-print-sheet" class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
+              <div class="flex flex-wrap items-start justify-between gap-4 pb-5" style="border-bottom: 2px solid var(--rise-accent);">
+                <div>
+                  <h3 class="text-xl font-black text-slate-900">Manager Onboarding: Field Journal</h3>
+                  <p class="text-sm text-slate-500">Leading with Clarity &middot; Personal Leadership Reflections</p>
+                  <p class="hidden print:block text-xs text-slate-500 mt-1">Prepared by: ${escapeHtml(learnerName || 'Manager')} | Published: ${new Date().toLocaleDateString()}</p>
+                </div>
+                <button type="button" id="btn-sim-publish-pdf" class="no-print px-4 py-2.5 text-xs sm:text-sm font-bold text-white rounded-lg shadow-sm hover:opacity-90 transition-opacity" style="background-color: var(--rise-accent);">
+                  Publish Manager Journal (PDF)
+                </button>
+              </div>
+
+              <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+                <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                  <label for="sim-learner-name" class="text-xs font-bold text-slate-700 whitespace-nowrap">Prepared by:</label>
+                  <input type="text" id="sim-learner-name" value="${escapeHtml(learnerName)}" placeholder="Your name and role" class="flex-1 px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-600" />
+                </div>
+                <span id="sim-cap-count" class="text-xs font-bold" style="color: var(--rise-accent);">${answered} of ${allQuestions.length} reflections completed</span>
+              </div>
+
+              <div class="space-y-4">${entriesHtml}</div>
+            </div>
+          `;
+
+          document.getElementById('sim-learner-name').addEventListener('input', (e) => {
+            setLearnerName(e.target.value);
+          });
+
+          stage.querySelectorAll('.cap-textarea').forEach(ta => {
+            ta.addEventListener('input', (e) => {
+              const k = e.target.getAttribute('data-cap-key');
+              const qObj = allQuestions.find(x => x.key === k);
+              saveRecord(k, {
+                module: qObj.moduleTitle,
+                label: qObj.label,
+                question: qObj.question,
+                answer: e.target.value,
+                updatedAt: new Date().toISOString()
+              });
+              const nowAns = allQuestions.filter(x => (getRecord(x.key).answer || '').trim()).length;
+              document.getElementById('sim-cap-count').textContent = `${nowAns} of ${allQuestions.length} reflections completed`;
+            });
+          });
+
+          document.getElementById('btn-sim-publish-pdf').addEventListener('click', () => {
+            const prog = loadProgress();
+            prog.completed[lesson.id] = true;
+            saveProgress(prog);
+            renderSidebar();
+            window.print();
+          });
+        } else {
+          // Standard Rise Lesson with Text, Statement, Note, and Embedded Part A Block
+          const qBlocksHtml = lesson.questions.map(q => {
+            const rec = getRecord(q.key);
+            const words = rec.answer && rec.answer.trim() ? rec.answer.trim().split(/\s+/).length : 0;
+            return `
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--rise-accent);">${escapeHtml(q.label)}</span>
+                  <span class="text-[11px] font-mono text-slate-400">${PREFIX + q.key}</span>
+                </div>
+                <p class="text-[15px] font-bold text-slate-800">${escapeHtml(q.question)}</p>
+                <textarea data-q-key="${q.key}" rows="4" class="sim-q-input w-full p-3.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" placeholder="${escapeHtml(q.placeholder)}">${escapeHtml(rec.answer || '')}</textarea>
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                  <span class="q-words">${words} ${words === 1 ? 'word' : 'words'}</span>
+                  <span class="q-saved text-emerald-700 font-medium">${rec.answer && rec.answer.trim() ? '&#10003; Saved to LMS &amp; browser' : 'Auto-saves as you type'}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          stage.innerHTML = `
+            <!-- Rise Lesson Header -->
+            <div class="space-y-4">
+              <div class="text-xs font-bold uppercase tracking-widest text-slate-400">${escapeHtml(lesson.number)}</div>
+              <h2 class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">${escapeHtml(lesson.title)}</h2>
+              <div class="w-16 h-1 rounded-full" style="background-color: var(--rise-accent);"></div>
+            </div>
+
+            <!-- Rise Paragraph Block -->
+            <p class="text-[17px] leading-relaxed text-slate-700">${escapeHtml(lesson.intro)}</p>
+
+            <!-- Rise Statement Block -->
+            <div class="py-6 border-t-2 border-b-2 border-slate-200 my-4">
+              <p class="rise-serif text-lg sm:text-xl font-bold text-slate-900 leading-relaxed text-center px-2">
+                ${escapeHtml(lesson.statement)}
+              </p>
+            </div>
+
+            ${lesson.note ? `
+            <!-- Rise Note Block -->
+            <div class="bg-slate-50 border-l-4 p-4 text-sm text-slate-700 leading-relaxed" style="border-left-color: var(--rise-accent);">
+              <strong class="text-slate-900">Journal Tip:</strong> ${escapeHtml(lesson.note)}
+            </div>` : ''}
+
+            <!-- Simulated Rise Custom Code / Embed Block (Part A) -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <span>Rise Custom Code Block (Part A)</span>
+                <span class="text-emerald-700">Live Shared Storage</span>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
+                ${qBlocksHtml}
+              </div>
+            </div>
+
+            <!-- Authentic Rise Continue Divider Button -->
+            ${nextLesson ? `
+            <div class="pt-4">
+              <button type="button" id="btn-rise-continue" class="w-full py-3.5 px-6 rounded-full text-xs font-bold uppercase tracking-widest text-white shadow-sm hover:opacity-90 transition-opacity" style="background-color: var(--rise-accent);">
+                Continue to ${escapeHtml(nextLesson.title)}
+              </button>
+            </div>` : ''}
+          `;
+
+          stage.querySelectorAll('.sim-q-input').forEach(ta => {
+            ta.addEventListener('input', (e) => {
+              const k = e.target.getAttribute('data-q-key');
+              const qObj = lesson.questions.find(x => x.key === k);
+              const val = e.target.value;
+              saveRecord(k, {
+                module: lesson.title,
+                label: qObj.label,
+                question: qObj.question,
+                answer: val,
+                updatedAt: new Date().toISOString()
+              });
+              const parent = e.target.parentElement;
+              const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+              parent.querySelector('.q-words').textContent = words + (words === 1 ? ' word' : ' words');
+              parent.querySelector('.q-saved').innerHTML = '&#10003; Saved to LMS &amp; browser';
+            });
+          });
+
+          const contBtn = document.getElementById('btn-rise-continue');
+          if (contBtn && nextLesson) {
+            contBtn.addEventListener('click', () => {
+              const prog = loadProgress();
+              prog.completed[lesson.id] = true;
+              saveProgress(prog);
+              currentLessonId = nextLesson.id;
+              renderSidebar();
+              renderLesson();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+          }
+        }
+
+        // Bottom Prev / Next Bar
+        const footer = document.getElementById('rise-bottom-nav');
+        footer.innerHTML = `
+          <div class="max-w-[760px] mx-auto px-6 sm:px-10 py-5 flex items-center justify-between gap-4">
+            <div>
+              ${prevLesson ? `<button type="button" id="btn-prev-lesson" class="text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-900">&larr; ${escapeHtml(prevLesson.title)}</button>` : ''}
+            </div>
+            <div>
+              ${nextLesson ? `<button type="button" id="btn-next-lesson" class="text-xs font-bold uppercase tracking-wider hover:opacity-80" style="color: var(--rise-accent);">Next: ${escapeHtml(nextLesson.title)} &rarr;</button>` : ''}
+            </div>
+          </div>
+        `;
+        const prevBtn = document.getElementById('btn-prev-lesson');
+        if (prevBtn) {
+          prevBtn.addEventListener('click', () => {
+            currentLessonId = prevLesson.id;
+            renderSidebar();
+            renderLesson();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        }
+        const nextBtn = document.getElementById('btn-next-lesson');
+        if (nextBtn) {
+          nextBtn.addEventListener('click', () => {
+            const prog = loadProgress();
+            prog.completed[lesson.id] = true;
+            saveProgress(prog);
+            currentLessonId = nextLesson.id;
+            renderSidebar();
+            renderLesson();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        }
+      }
+
+      // Sidebar & Drawer Controls
+      document.getElementById('sidebar-lessons').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-lesson-id]');
+        if (!btn) return;
+        currentLessonId = btn.getAttribute('data-lesson-id');
+        renderSidebar();
+        renderLesson();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      document.getElementById('sidebar-search').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderSidebar();
+      });
+
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+        document.getElementById('rise-sidebar').classList.toggle('collapsed');
+      });
+
+      document.getElementById('btn-toggle-lms-drawer').addEventListener('click', () => {
+        const d = document.getElementById('lms-drawer');
+        d.classList.toggle('hidden');
+        d.classList.toggle('flex');
+        updateStorageInspector();
+      });
+
+      document.getElementById('btn-close-drawer').addEventListener('click', () => {
+        const d = document.getElementById('lms-drawer');
+        d.classList.add('hidden');
+        d.classList.remove('flex');
+      });
+
+      document.getElementById('btn-reset-course').addEventListener('click', () => {
+        try {
+          ['q1', 'q2', 'q3', 'q4', 'learner_meta'].forEach(k => localStorage.removeItem(PREFIX + k));
+          localStorage.removeItem(STATE_KEY);
+        } catch (e) {}
+        currentLessonId = flatLessons[0].id;
+        renderSidebar();
+        renderLesson();
+        updateStorageInspector();
+      });
+
+      // Init
+      renderSidebar();
+      renderLesson();
+      updateStorageInspector();
+    })();
+  </script>
+</body>
+</html>
