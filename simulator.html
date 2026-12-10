@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Articulate Rise 360 Course Simulator | Manager Journal</title>
+  <title>Articulate Rise 360 Course Simulator | Rise Reflection Journal</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -76,7 +76,7 @@
         Articulate Rise 360 Simulator
       </span>
       <span class="text-slate-400 hidden sm:inline">|</span>
-      <span class="text-slate-300 hidden sm:inline">Live Cross-Lesson Journal &amp; SCORM 2004 / xAPI Storage Demo</span>
+      <span class="text-slate-300 hidden sm:inline">Live Cross-Lesson Journal &amp; SCORM 2004 / xAPI Storage Demo &middot; Example course: Manager Onboarding</span>
     </div>
     <div class="flex items-center gap-2">
       <button type="button" id="btn-toggle-lms-drawer" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition-colors">
@@ -96,7 +96,7 @@
       <!-- Rise Cover Header inside Sidebar -->
       <div class="p-6 border-b border-slate-200 bg-white">
         <div class="text-[11px] font-bold uppercase tracking-widest mb-2" style="color: var(--rise-accent);">
-          Manager Onboarding
+          Example Course &middot; Manager Onboarding
         </div>
         <h1 class="text-xl font-black text-slate-900 leading-tight mb-4">
           Leading with Clarity
@@ -423,10 +423,10 @@
                 <div>
                   <h3 class="text-xl font-black text-slate-900">Manager Onboarding: Field Journal</h3>
                   <p class="text-sm text-slate-500">Leading with Clarity &middot; Personal Leadership Reflections</p>
-                  <p class="hidden print:block text-xs text-slate-500 mt-1">Prepared by: ${escapeHtml(learnerName || 'Manager')} | Published: ${new Date().toLocaleDateString()}</p>
+                  <p class="hidden print:block text-xs text-slate-500 mt-1">Prepared by: ${escapeHtml(learnerName || 'Learner')} | Published: ${new Date().toLocaleDateString()}</p>
                 </div>
                 <button type="button" id="btn-sim-publish-pdf" class="no-print px-4 py-2.5 text-xs sm:text-sm font-bold text-white rounded-lg shadow-sm hover:opacity-90 transition-opacity" style="background-color: var(--rise-accent);">
-                  Publish Manager Journal (PDF)
+                  Publish Reflection Journal (PDF)
                 </button>
               </div>
 

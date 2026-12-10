@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rise Manager Journal Studio</title>
+  <title>Rise Reflection Journal Studio</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -57,10 +57,10 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3 min-w-0">
         <div id="brand-badge" class="w-9 h-9 rounded-lg flex items-center justify-center text-white font-semibold text-sm shrink-0" style="background-color: #2563EB;">
-          MJ
+          RJ
         </div>
         <div class="min-w-0">
-          <h1 class="text-base sm:text-lg font-semibold text-slate-900 truncate">Rise Manager Journal Studio</h1>
+          <h1 class="text-base sm:text-lg font-semibold text-slate-900 truncate">Rise Reflection Journal Studio</h1>
           <p class="text-xs text-slate-500 hidden sm:block truncate">Cross-lesson reflection builder and Capstone PDF publisher for Articulate Rise &amp; Reach 360</p>
         </div>
       </div>
@@ -92,7 +92,7 @@
       <div class="px-6 pt-5 pb-4 border-b border-slate-100 flex items-center justify-between gap-4">
         <div class="flex items-center gap-2.5">
           <span id="onb-step-pill" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700">Step 1 of 4</span>
-          <span class="text-xs font-medium text-slate-400">Rise Manager Journal Guide</span>
+          <span class="text-xs font-medium text-slate-400">Rise Reflection Journal Guide</span>
         </div>
         <button type="button" id="btn-close-onboarding" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition-colors" aria-label="Close walkthrough">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -1163,7 +1163,7 @@ ${fontLink}
         <p class="cap-subtitle">${escapeHtml(config.subtitle)}</p>
       </div>
       <div class="cap-actions">
-        <button type="button" id="btn-publish-pdf" class="cap-btn cap-btn-primary">Publish Manager Journal (PDF)</button>
+        <button type="button" id="btn-publish-pdf" class="cap-btn cap-btn-primary">Publish Reflection Journal (PDF)</button>
         <button type="button" id="btn-export-json" class="cap-btn cap-btn-secondary">Backup (.json)</button>
       </div>
     </div>
@@ -1327,7 +1327,7 @@ ${buildStorageAdapterJs()}
 
     document.getElementById('btn-publish-pdf').addEventListener('click', function() {
       var sections = buildOrderedEntries();
-      var who = nameInput.value.trim() || 'Manager';
+      var who = nameInput.value.trim() || 'Learner';
       var dateStr = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 
       var bodyHtml = sections.map(function(sec) {
@@ -1391,7 +1391,7 @@ ${buildStorageAdapterJs()}
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'manager-journal-backup.json';
+      a.download = 'reflection-journal-backup.json';
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -1434,7 +1434,7 @@ ${buildStorageAdapterJs()}
         } else {
           modPickerWrap.classList.add('hidden');
           code = generateCapstoneCode();
-          filename = 'capstone-manager-journal.html';
+          filename = 'capstone-reflection-journal.html';
           noteEl.innerHTML = '<strong>Part B (Capstone Publisher):</strong> Place at the end of the curriculum. Collates all keys matching <code>' + escapeHtml(config.prefix) + '</code> with natural numeric sorting and opens a clean print-to-PDF window.';
         }
 
@@ -1517,10 +1517,10 @@ ${buildStorageAdapterJs()}
                   ${config.theme.logoDataUrl ? `<img src="${config.theme.logoDataUrl}" alt="Brand logo" class="h-9 w-auto mb-2 object-contain" />` : ''}
                   <h2 class="text-xl font-bold text-slate-900">${escapeHtml(config.title)}</h2>
                   <p class="text-sm text-slate-600">${escapeHtml(config.subtitle)}</p>
-                  <p class="hidden print:block text-xs text-slate-500 mt-1">Prepared by: ${escapeHtml(data.learnerName || 'Manager')} | Published: ${new Date().toLocaleDateString()}</p>
+                  <p class="hidden print:block text-xs text-slate-500 mt-1">Prepared by: ${escapeHtml(data.learnerName || 'Learner')} | Published: ${new Date().toLocaleDateString()}</p>
                 </div>
                 <button type="button" id="btn-preview-print" class="no-print px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:opacity-90" style="background-color:${accent}; border-radius:${radius};">
-                  Publish Manager Journal (PDF)
+                  Publish Reflection Journal (PDF)
                 </button>
               </div>
               <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 p-3.5 mb-6" style="border-radius:${radius};">
@@ -1913,7 +1913,7 @@ ${buildStorageAdapterJs()}
         },
         {
           title: 'Step 2: Generate & Embed Part A and Part B',
-          desc: 'Open "2. Code Blocks" to generate self-contained HTML snippets. Drop Part A into each lesson where managers pause to reflect, and place Part B once at the end of the curriculum.',
+          desc: 'Open "2. Code Blocks" to generate self-contained HTML snippets. Drop Part A into each lesson where learners pause to reflect, and place Part B once at the end of the course or program.',
           visual: `
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div class="bg-white border border-slate-200 rounded-lg p-3 space-y-1">
@@ -1929,7 +1929,7 @@ ${buildStorageAdapterJs()}
         },
         {
           title: 'Step 3: Test the Full Learner Journey Live',
-          desc: 'Switch to "3. Live Test" to walk through Lesson 1, Lesson 2, and the Final Capstone PDF exactly as a manager would. You can populate sample answers in one click and test the print-to-PDF output.',
+          desc: 'Switch to "3. Live Test" to walk through Lesson 1, Lesson 2, and the Final Capstone PDF exactly as a learner would. You can populate sample answers in one click and test the print-to-PDF output.',
           visual: `
             <div class="bg-white border border-slate-200 rounded-lg p-3.5 flex flex-wrap items-center justify-between gap-3">
               <div>
